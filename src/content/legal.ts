@@ -35,7 +35,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       "path": "/privacy-policy",
       "title": "Privacy Policy",
       "description": "How Meeting Guard AI collects, uses and protects your data.",
-      "updated": "Last updated: November 19, 2026",
+      "updated": "Last updated: November 27, 2026",
       "intro": [
         "This policy explains what information the Meeting Guard AI app collects, how we use it, who we share it with and the choices you have. Meeting Guard AI is provided by AETERNUM TECH LTD (\"we\", \"us\")."
       ],
@@ -129,10 +129,19 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
           ]
         },
         {
+          "heading": "Reply links for guests",
+          "body": [
+            "When you add a reply link to a meeting with guests, the invitation carries a link to a page of Meeting Guard AI. Anyone with the link sees the meeting's title, date, time, time zone and your name, never the other guests, the description, the place or the call link, and can answer: accept, decline or propose another time, with a name, an email and a short note if they want. We store each answer in your account so you see it in the app. A proposed time changes your meeting only if you approve it.",
+            "The link is a long random code that our server keeps only in a scrambled form. You can turn it off at any time on the meeting, and it stops working when the meeting is cancelled or over. The answers are deleted with your account. To limit abuse we count the requests of each network address for a day, without storing the address itself."
+          ]
+        },
+        {
           "heading": "WhatsApp assistant",
           "body": [
             "The WhatsApp assistant is optional. To use it, you link your WhatsApp number with a one-time code that you get in the app, on the WhatsApp assistant screen in Settings. From then on, the messages you send to the Meeting Guard AI WhatsApp number reach our server through Meta (WhatsApp Business Platform). Our server treats them like requests to the AI assistant in the app: it sends OpenAI the recent messages of the chat and the same limited view of your meetings and tasks described in \"AI assistant (OpenAI)\". Nothing is created, changed or deleted until you confirm it in the chat. The replies, including the meetings and tasks you ask about (with their title, date, time and video-call link or address), reach you through Meta too. Your use of WhatsApp itself is subject to WhatsApp's own terms and privacy policy.",
-            "To follow the conversation, our server keeps the last 10 messages of the chat, yours and the assistant's, and any proposal that waits for your confirmation. After 15 minutes without messages they are no longer used and your next message starts a new conversation; the conversation state is deleted once 30 days pass without messages. Our server logs never contain the text of your messages or your phone number. You can unlink your number at any time on the same screen, which deletes the link and the conversation state."
+            "If you send a voice note, our server downloads it from Meta and sends the audio to OpenAI to turn it into text, under the conditions described in \"AI assistant (OpenAI)\". The audio is not stored; its text is handled like a typed message, and the reply starts with the text the assistant understood.",
+            "To follow the conversation, our server keeps the last 10 messages of the chat, yours and the assistant's, and any proposal that waits for your confirmation. After 15 minutes without messages they are no longer used and your next message starts a new conversation; the conversation state is deleted once 30 days pass without messages. Our server logs never contain the text of your messages or your phone number. You can unlink your number at any time on the same screen, which deletes the link and the conversation state.",
+            "Messages from Meeting Guard AI are optional and off until you turn them on, each kind with its own switch on the WhatsApp assistant screen: the daily agenda, debrief prompts, commitments to review and task reminders. For them, our server reads your meetings and tasks and the title and date of your filed meeting summaries, and sends the message through Meta. It keeps a record of each message (what it was about, when it was sent and whether it was delivered) for 30 days. Reply STOP in the WhatsApp chat to turn off the messages Meeting Guard AI sends without you writing first. The assistant still answers when you write."
           ]
         },
         {
@@ -429,15 +438,15 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       "path": "/privacy-policy",
       "title": "Política de privacidad",
       "description": "Cómo Meeting Guard AI recopila, usa y protege tus datos.",
-      "updated": "Última actualización: 19 de noviembre de 2026",
+      "updated": "Última actualización: 27 de noviembre de 2026",
       "intro": [
-        "Esta política explica qué información recopila la app Meeting Guard AI, cómo la usamos, con quién la compartimos y qué opciones tienes. Meeting Guard AI es un servicio de AETERNUM TECH LTD (\"nosotros\")."
+        "Esta política explica qué información recoge la app Meeting Guard AI, cómo la usamos, con quién la compartimos y qué opciones tienes. Meeting Guard AI es un servicio de AETERNUM TECH LTD (\"nosotros\")."
       ],
       "sections": [
         {
-          "heading": "Quién es responsable de tus datos",
+          "heading": "Responsable de tus datos",
           "body": [
-            "AETERNUM TECH LTD (número de empresa 14085985), con domicilio social en 128 City Road, Londres, Reino Unido, EC1V 2NX, es responsable de los datos personales que se tratan a través de Meeting Guard AI. Puedes contactarnos en support@meetingguard.ai."
+            "AETERNUM TECH LTD (número de sociedad 14085985), con domicilio en 128 City Road, London, United Kingdom, EC1V 2NX, es responsable de los datos personales que se tratan a través de Meeting Guard AI. Puedes escribirnos a support@meetingguard.ai."
           ]
         },
         {
@@ -512,7 +521,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
         {
           "heading": "Calendarios de tu teléfono",
           "body": [
-            "Si permites el acceso al calendario, Meeting Guard AI lee los eventos de los calendarios del teléfono que elijas y los guarda en tu cuenta, para que recibas alertas de ellos. Si además eliges un calendario para exportar, la app escribe en él tus reuniones de Meeting Guard AI. Puedes cambiar estas opciones en la app o desactivar el acceso al calendario en los ajustes de tu teléfono."
+            "Si permites el acceso al calendario, Meeting Guard AI lee los eventos de los calendarios del teléfono que elijas y los guarda en tu cuenta para que recibas avisos de ellos. Si además eliges un calendario de exportación, la app escribe en él tus reuniones de Meeting Guard AI. Puedes cambiar estas opciones en la app o desactivar el acceso al calendario en los ajustes del teléfono."
           ]
         },
         {
@@ -523,10 +532,19 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
           ]
         },
         {
+          "heading": "Enlaces de respuesta para invitados",
+          "body": [
+            "Cuando agregas un enlace de respuesta a una reunión con invitados, la invitación lleva un enlace a una página de Meeting Guard AI. Quien tenga el enlace ve el título, la fecha, la hora, la zona horaria y tu nombre, nunca los demás invitados, la descripción, el lugar ni el enlace de la llamada, y puede responder: aceptar, rechazar o proponer otra hora, con un nombre, un correo y una nota breve si quiere. Guardamos cada respuesta en tu cuenta para que la veas en la app. Una hora propuesta cambia tu reunión solo si la apruebas.",
+            "El enlace es un código largo y aleatorio que nuestro servidor guarda solo en forma cifrada. Puedes desactivarlo cuando quieras en la reunión, y deja de funcionar cuando la reunión se cancela o termina. Las respuestas se eliminan con tu cuenta. Para limitar abusos contamos las solicitudes de cada dirección de red durante un día, sin guardar la dirección."
+          ]
+        },
+        {
           "heading": "Asistente de WhatsApp",
           "body": [
             "El asistente de WhatsApp es opcional. Para usarlo, vinculas tu número de WhatsApp con un código de un solo uso que obtienes en la app, en la pantalla Asistente de WhatsApp de Ajustes. A partir de ese momento, los mensajes que envías al número de WhatsApp de Meeting Guard AI llegan a nuestro servidor a través de Meta (WhatsApp Business Platform). Nuestro servidor los trata como consultas al asistente de IA de la app: envía a OpenAI los mensajes recientes del chat y la misma vista limitada de tus reuniones y tareas que se describe en \"Asistente de IA (OpenAI)\". No se crea, cambia ni borra nada hasta que lo confirmas en el chat. Las respuestas, incluidas las reuniones y tareas por las que preguntas (con su título, fecha, hora y enlace de videollamada o dirección), también te llegan a través de Meta. El uso de WhatsApp en sí se rige por los términos y la política de privacidad de WhatsApp.",
-            "Para seguir la conversación, nuestro servidor guarda los últimos 10 mensajes del chat, tuyos y del asistente, y cualquier propuesta pendiente de tu confirmación. Tras 15 minutos sin mensajes dejan de usarse y tu siguiente mensaje empieza una conversación nueva; el estado de la conversación se borra cuando pasan 30 días sin mensajes. Los registros de nuestro servidor nunca contienen el texto de tus mensajes ni tu número de teléfono. Puedes desvincular tu número cuando quieras desde esa misma pantalla, lo que borra el vínculo y el estado de la conversación."
+            "Si envías una nota de voz, nuestro servidor la descarga de Meta y envía el audio a OpenAI para convertirlo en texto, en las condiciones descritas en \"Asistente de IA (OpenAI)\". El audio no se guarda; su texto se trata como un mensaje escrito y la respuesta empieza con el texto que entendió el asistente.",
+            "Para seguir la conversación, nuestro servidor guarda los últimos 10 mensajes del chat, tuyos y del asistente, y cualquier propuesta pendiente de tu confirmación. Tras 15 minutos sin mensajes dejan de usarse y tu siguiente mensaje empieza una conversación nueva; el estado de la conversación se borra cuando pasan 30 días sin mensajes. Los registros de nuestro servidor nunca contienen el texto de tus mensajes ni tu número de teléfono. Puedes desvincular tu número cuando quieras desde esa misma pantalla, lo que borra el vínculo y el estado de la conversación.",
+            "Los mensajes de Meeting Guard AI son opcionales y están desactivados hasta que los activas, cada tipo con su propio interruptor en la pantalla del Asistente de WhatsApp: la agenda diaria, los avisos de resumen, los compromisos por revisar y los recordatorios de tareas. Para enviarlos, nuestro servidor lee tus reuniones y tareas y el título y la fecha de tus minutas archivadas, y envía el mensaje a través de Meta. Guarda un registro de cada mensaje (de qué trataba, cuándo se envió y si se entregó) durante 30 días. Responde STOP en el chat de WhatsApp para desactivar los mensajes que Meeting Guard AI te envía sin que le escribas primero. El asistente sigue respondiendo cuando le escribes."
           ]
         },
         {
@@ -599,9 +617,9 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
           ]
         },
         {
-          "heading": "Dónde se procesa tu información",
+          "heading": "Dónde se trata tu información",
           "body": [
-            "Nuestros proveedores de servicios pueden procesar tu información en servidores de Estados Unidos y otros países. Cuando la ley lo exige, estas transferencias están protegidas con garantías adecuadas, como las Cláusulas Contractuales Tipo de la Comisión Europea."
+            "Nuestros proveedores pueden tratar tu información en servidores de Estados Unidos y de otros países. Cuando la ley lo exige, estas transferencias están protegidas con garantías adecuadas, como las cláusulas contractuales tipo de la Comisión Europea."
           ]
         },
         {
@@ -628,7 +646,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
         {
           "heading": "Seguridad",
           "body": [
-            "Google Cloud cifra tu información en tránsito (TLS) y en reposo. Las reglas de seguridad solo permiten que tu propia cuenta lea y escriba tus datos, y las claves del servicio de IA se quedan en nuestro servidor. Ningún sistema es completamente seguro, así que no podemos garantizar una seguridad absoluta, pero trabajamos para proteger tu información y te informaremos según lo exija la ley si una brecha de seguridad te afecta."
+            "Google Cloud cifra tu información en tránsito (TLS) y en reposo. Las reglas de seguridad solo permiten que tu propia cuenta lea y escriba tus datos, y las claves del servicio de IA se quedan en nuestro servidor. Ningún sistema es completamente seguro, así que no podemos garantizar una seguridad absoluta, pero trabajamos para proteger tu información y te informaremos como exige la ley si una brecha te afecta."
           ]
         },
         {
@@ -650,13 +668,13 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
         {
           "heading": "Menores",
           "body": [
-            "Meeting Guard AI no está dirigida a menores de 16 años y no recopilamos a sabiendas información personal de ellos. Si crees que un menor nos ha dado información personal, escríbenos a support@meetingguard.ai y la eliminaremos."
+            "Meeting Guard AI no está dirigida a menores de 16 años y no recogemos a sabiendas información personal de menores. Si crees que un menor nos ha dado información personal, escríbenos a support@meetingguard.ai y la borraremos."
           ]
         },
         {
           "heading": "Cambios en esta política",
           "body": [
-            "Si cambiamos esta política, actualizaremos la fecha que aparece al principio y, en el caso de cambios importantes, te avisaremos en la app antes de que se apliquen."
+            "Si cambiamos esta política, actualizaremos la fecha que aparece arriba y, si los cambios son importantes, te avisaremos en la app antes de que se apliquen."
           ]
         },
         {
