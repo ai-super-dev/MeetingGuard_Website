@@ -23,7 +23,22 @@ import {
   type AuthProvider,
   type User as FirebaseUser,
 } from "firebase/auth";
-import { collection, connectFirestoreEmulator, doc, getFirestore, initializeFirestore, memoryLocalCache, onSnapshot, runTransaction, updateDoc, type DocumentData, type Firestore } from "firebase/firestore";
+import {
+  collection,
+  connectFirestoreEmulator,
+  doc,
+  getFirestore,
+  initializeFirestore,
+  limit,
+  memoryLocalCache,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  updateDoc,
+  type DocumentData,
+  type Firestore,
+} from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { EMULATOR_HOST, FIREBASE_CONFIG, FUNCTIONS_REGION } from "./config";
 import type { User } from "./types";
@@ -195,6 +210,35 @@ export type WhatsAppStatus = { enabled: boolean; linked: boolean; linkedLast4: s
 export async function whatsappStatus(): Promise<WhatsAppStatus> {
   const r = (await httpsCallable<unknown, Raw>(functions, "whatsappLinkStatus", { timeout: 10_000 })({})).data;
   return { enabled: r.enabled === true, linked: r.linked === true, linkedLast4: typeof r.linkedLast4 === "string" ? r.linkedLast4 : null };
+}
+
+/* ---------- AI executive assistant (the app's matter functions, A6) ---------- */
+
+/**
+ * One of the app's matter functions. Every action goes through them, as in
+ * the app: the server checks the tester list, the consent, every limit and
+ * every send, and never does the same thing twice.
+ */
+export async function callMatter(name: string, data: unknown, timeoutMs: number): Promise<unknown> {
+  return (await httpsCallable<unknown, unknown>(functions, name, { timeout: timeoutMs })(data)).data;
+}
+
+type Docs = { id: string; data: Raw }[];
+
+/** The owner's matters (read only: the server writes them), live. */
+export function listenMatters(uid: string, on: (docs: Docs) => void, onError: (error: unknown) => void) {
+  return onSnapshot(collection(db, `users/${uid}/matters`), (s) => on(s.docs.map((d) => ({ id: d.id, data: plainDoc(d.data()) }))), onError);
+}
+
+/** One matter, live (null once it is deleted). */
+export function listenMatter(uid: string, matterId: string, on: (data: Raw | null) => void, onError: (error: unknown) => void) {
+  return onSnapshot(doc(db, `users/${uid}/matters/${matterId}`), (s) => on(s.exists() ? plainDoc(s.data()) : null), onError);
+}
+
+/** The emails of one matter, the newest `max`, live. */
+export function listenMessages(uid: string, matterId: string, max: number, on: (docs: Docs) => void, onError: (error: unknown) => void) {
+  const q = query(collection(db, `users/${uid}/matters/${matterId}/messages`), orderBy("at", "desc"), limit(max));
+  return onSnapshot(q, (s) => on(s.docs.map((d) => ({ id: d.id, data: plainDoc(d.data()) }))), onError);
 }
 
 /* ---------- Live records ---------- */

@@ -1,0 +1,495 @@
+"use client";
+
+/*
+ * The AI executive assistant on the web agenda (A6): the same matters as in the
+ * app, on the same account.
+ *
+ * - Reading: the owner's matters and their emails come straight from Firestore
+ *   (owner read only; the server writes them), live, so whatever happens in
+ *   the app shows here at once. A matter's cards, proposed tasks, timeline and
+ *   cost come from matterView, exactly as the app gets them, and are read
+ *   again whenever the matter changes.
+ * - Every action calls the app's matter functions, so the server keeps every
+ *   check: the tester list, the consent, the limits, and the hash of the exact
+ *   draft the owner read. A card or draft decided in the app and on the web at
+ *   the same time is done once: the second call gets the first one's result.
+ * - Nothing typed is logged.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LIVE, MATTERS_ENABLED } from "./config";
+
+/* ---------- Shapes (the app's contract, read leniently) ---------- */
+
+export type Lang = "en" | "es";
+export type MatterStatus = "draft" | "active" | "paused" | "done" | "cancelled";
+export type Slot = { start: string; end: string };
+
+/** A matter in the list (from its Firestore record). */
+export type MatterItem = {
+  id: string;
+  status: MatterStatus;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  pendingApprovals: number;
+  meeting: Slot | null;
+  contacts: string[];
+  /** The contacts' addresses, to tell their emails from the assistant's. */
+  contactEmails: string[];
+  /** The addresses that bounced (never emailed again). */
+  bounced: string[];
+  /** When the emails' texts were deleted after the retention period. */
+  purgedAt: string | null;
+};
+
+export type DraftEmail = { to: string[]; cc: string[]; subject: string; text: string };
+
+export type Card = {
+  id: string;
+  kind: string;
+  status: string;
+  reason: string | null;
+  quote: string | null;
+  from: string | null;
+  draft: DraftEmail | null;
+  draftHash: string | null;
+  guardFlags: string[];
+  createdAt: string;
+  slot: Slot | null;
+};
+
+export type Proposal = { id: string; quote: string; title: string; due: { date: string; time: string | null } | null };
+export type TimelineEvent = { type: string; at: string; detail: string };
+export type MatterUsage = { modelCalls: number; emails: number; costUsd: number | null };
+
+export type MatterPage = {
+  matter: { id: string; status: MatterStatus; title: string; pendingApprovals: number; meeting: Slot | null; contacts: string[] };
+  approvals: Card[];
+  proposals: Proposal[];
+  events: TimelineEvent[];
+  usage: MatterUsage | null;
+  /** The matter's own address: an email forwarded there joins the matter. */
+  address: string | null;
+  /** The first email did not go out: failed (try again with this hash) or unknown (never sent again). */
+  firstSend: { state: "failed" | "unknown"; draftHash: string | null } | null;
+};
+
+export type MatterDraft = {
+  matterId: string;
+  status: MatterStatus;
+  title: string;
+  readBack: string;
+  questions: string[];
+  firstEmail: { from: string; to: string[]; cc: string[]; subject: string; text: string } | null;
+  draftHash: string | null;
+  letThemKnow: boolean;
+};
+
+export type SendOutcome = "sent" | "sending" | "failed" | "unknown";
+export type ConfirmResult = { outcome: SendOutcome; inactiveRecipient: boolean };
+export type DecideResult = { status: string; outcome: SendOutcome | null; matterStatus: MatterStatus };
+export type AskIntent = "status" | "pause" | "resume" | "cancel" | "change" | "new_matter" | "unclear" | "move_meeting" | "message" | "briefing";
+export type AskReply = { intent: AskIntent; matterId: string | null; title: string | null; answer: string };
+export type MessageResult = { id: string | null; question: string | null };
+export type MoveResult = { slot: Slot | null; free: boolean; moved: boolean; question: string | null };
+export type AssistantSettings = { consent: { version: number; at: string } | null; consentVersion: number };
+
+/** One email of a matter's thread. */
+export type MatterEmail = {
+  id: string;
+  direction: "outbound" | "inbound";
+  /** sending, sent, test (accepted, delivered to nobody), failed, received. */
+  status: string;
+  from: { name: string | null; email: string };
+  to: string[];
+  cc: string[];
+  subject: string;
+  text: string;
+  at: string;
+  /** The owner added it by forwarding it to the matter's address. */
+  forwarded: boolean;
+  autoReply: boolean;
+  attachments: string[];
+  senderRole: "contact" | "owner" | "other" | null;
+};
+
+/** The consent text this page shows (the app's version 1, word for word). */
+export const CONSENT_VERSION = 1;
+/** As the app: a matter call may wait for the model and the email service. */
+const CALL_MS = 70_000;
+export const REQUEST_CHARS = 2000;
+export const ANSWER_CHARS = 1000;
+/** The newest emails of a thread that are shown. */
+const THREAD_MAX = 150;
+
+const STATUSES: readonly MatterStatus[] = ["draft", "active", "paused", "done", "cancelled"];
+const OUTCOMES: readonly SendOutcome[] = ["sent", "sending", "failed", "unknown"];
+const INTENTS: readonly AskIntent[] = ["status", "pause", "resume", "cancel", "change", "new_matter", "unclear", "move_meeting", "message", "briefing"];
+
+type Raw = Record<string, unknown>;
+const obj = (v: unknown): Raw => (v && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : {});
+const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback);
+const strOrNull = (v: unknown) => (typeof v === "string" ? v : null);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
+
+function slotOf(v: unknown): Slot | null {
+  const s = obj(v);
+  return typeof s.start === "string" && typeof s.end === "string" ? { start: s.start, end: s.end } : null;
+}
+
+function emailOf(v: unknown): DraftEmail | null {
+  if (!v || typeof v !== "object") return null;
+  const e = obj(v);
+  return { to: strings(e.to), cc: strings(e.cc), subject: str(e.subject), text: str(e.text) };
+}
+
+/** A matter's Firestore record, as the list shows it. */
+export function toMatterItem(id: string, data: Raw): MatterItem {
+  const mandate = obj(data.mandate);
+  const contacts = Array.isArray(mandate.contacts) ? mandate.contacts.map(obj) : [];
+  return {
+    id,
+    status: oneOf(data.status, STATUSES, "draft"),
+    title: str(data.title),
+    createdAt: str(data.createdAt),
+    updatedAt: str(data.updatedAt),
+    pendingApprovals: num(data.pendingApprovals),
+    meeting: slotOf(data.booking),
+    contacts: contacts.map((c) => str(c.name)).filter(Boolean),
+    contactEmails: contacts.map((c) => str(c.email).toLowerCase()).filter(Boolean),
+    bounced: strings(data.bouncedRecipients).map((x) => x.toLowerCase()),
+    purgedAt: strOrNull(data.purgedAt),
+  };
+}
+
+export function toEmail(id: string, data: Raw): MatterEmail {
+  const from = obj(data.from);
+  const auth = obj(data.auth);
+  return {
+    id,
+    direction: data.direction === "inbound" ? "inbound" : "outbound",
+    status: str(data.status),
+    from: { name: strOrNull(from.name), email: str(from.email) },
+    to: strings(data.to),
+    cc: strings(data.cc),
+    subject: str(data.subject),
+    text: str(data.text),
+    at: str(data.at),
+    forwarded: auth.reason === "forwarded_by_owner",
+    autoReply: data.autoReply === true,
+    attachments: Array.isArray(data.attachments) ? data.attachments.map((x) => str(obj(x).name)).filter(Boolean) : [],
+    senderRole: data.senderRole === "contact" || data.senderRole === "owner" || data.senderRole === "other" ? data.senderRole : null,
+  };
+}
+
+function toDraft(v: unknown): MatterDraft {
+  const d = obj(v);
+  const first = d.firstEmail && typeof d.firstEmail === "object" ? obj(d.firstEmail) : null;
+  return {
+    matterId: str(d.matterId),
+    status: oneOf(d.status, STATUSES, "draft"),
+    title: str(d.title),
+    readBack: str(d.readBack),
+    questions: strings(d.questions),
+    firstEmail: first ? { from: str(first.from), to: strings(first.to), cc: strings(first.cc), subject: str(first.subject), text: str(first.text) } : null,
+    draftHash: strOrNull(d.draftHash),
+    letThemKnow: d.letThemKnow === true,
+  };
+}
+
+function toPage(v: unknown): MatterPage | null {
+  if (!v || typeof v !== "object") return null;
+  const p = obj(v);
+  const m = obj(p.matter);
+  const usage = p.usage && typeof p.usage === "object" ? obj(p.usage) : null;
+  const first = p.firstSend && typeof p.firstSend === "object" ? obj(p.firstSend) : null;
+  return {
+    matter: {
+      id: str(m.matterId),
+      status: oneOf(m.status, STATUSES, "active"),
+      title: str(m.title),
+      pendingApprovals: num(m.pendingApprovals),
+      meeting: slotOf(m.meeting),
+      contacts: strings(m.contacts),
+    },
+    approvals: (Array.isArray(p.approvals) ? p.approvals : []).map((x) => {
+      const c = obj(x);
+      return {
+        id: str(c.id),
+        kind: str(c.kind),
+        status: str(c.status),
+        reason: strOrNull(c.reason),
+        quote: strOrNull(c.quote),
+        from: strOrNull(c.from),
+        draft: emailOf(c.draft),
+        draftHash: strOrNull(c.draftHash),
+        guardFlags: strings(c.guardFlags),
+        createdAt: str(c.createdAt),
+        slot: slotOf(c.slot),
+      };
+    }),
+    proposals: (Array.isArray(p.proposals) ? p.proposals : []).map((x) => {
+      const c = obj(x);
+      const due = c.due && typeof c.due === "object" ? obj(c.due) : null;
+      return { id: str(c.id), quote: str(c.quote), title: str(c.title), due: due && typeof due.date === "string" ? { date: due.date, time: strOrNull(due.time) } : null };
+    }),
+    events: (Array.isArray(p.events) ? p.events : []).map((x) => {
+      const e = obj(x);
+      return { type: str(e.type), at: str(e.at), detail: str(e.detail) };
+    }),
+    usage: usage ? { modelCalls: num(usage.modelCalls), emails: num(usage.emails), costUsd: typeof usage.costUsd === "number" ? usage.costUsd : null } : null,
+    address: strOrNull(p.address),
+    firstSend: first && (first.state === "failed" || first.state === "unknown") ? { state: first.state, draftHash: strOrNull(first.draftHash) } : null,
+  };
+}
+
+/* ---------- Errors ---------- */
+
+/** A failed matter call: the server's reason (and limit) when it gave one. */
+export class MatterError extends Error {
+  constructor(
+    readonly reason: string | null,
+    readonly limit: string | null,
+    readonly code: string,
+  ) {
+    super(reason ?? code);
+  }
+}
+
+function toMatterError(error: unknown): MatterError {
+  if (error instanceof MatterError) return error;
+  const e = obj(error);
+  const details = obj(e.details);
+  return new MatterError(strOrNull(details.reason), strOrNull(details.limit), str(e.code, "unknown"));
+}
+
+/* ---------- Calls (the app's matter functions) ---------- */
+
+const remote = () => import("./firebase");
+
+/** Whether this build shows the assistant at all. */
+export const assistantShown = () => MATTERS_ENABLED && LIVE;
+
+async function call(name: string, data: unknown): Promise<Raw> {
+  if (!assistantShown()) throw new MatterError("not_configured", null, "not_configured");
+  try {
+    return obj(await (await remote()).callMatter(name, data, CALL_MS));
+  } catch (error) {
+    throw toMatterError(error);
+  }
+}
+
+export const matters = {
+  settings: async (): Promise<AssistantSettings> => {
+    const r = await call("matterSettings", { action: "get" });
+    const consent = r.consent && typeof r.consent === "object" ? obj(r.consent) : null;
+    return { consent: consent ? { version: num(consent.version), at: str(consent.at) } : null, consentVersion: num(r.consentVersion) || CONSENT_VERSION };
+  },
+  giveConsent: async (timeZone: string): Promise<void> => {
+    await call("matterSettings", { action: "consent", version: CONSENT_VERSION, timeZone });
+  },
+  draft: async (text: string, language: Lang, timeZone: string) => toDraft(await call("matterDraft", { text: text.trim(), source: "text", language, timeZone })),
+  revise: async (matterId: string, answer: string) => toDraft(await call("matterRevise", { matterId, answer: answer.trim() })),
+  confirm: async (matterId: string, draftHash: string): Promise<ConfirmResult> => {
+    const r = await call("matterConfirm", { matterId, draftHash });
+    return { outcome: oneOf(r.outcome, OUTCOMES, "unknown"), inactiveRecipient: r.unknownCause === "inactive_recipient" };
+  },
+  cancel: async (matterId: string) => {
+    await call("matterCancel", { matterId });
+  },
+  page: async (matterId: string) => toPage((await call("matterView", { matterId })).page),
+  decide: async (request: { matterId: string; target: "approval" | "proposal"; id: string; action: "approve" | "decline" | "accept" | "drop"; draftHash?: string; timeZone?: string }): Promise<DecideResult> => {
+    const r = await call("matterDecide", request);
+    return { status: str(r.status), outcome: r.outcome === null || r.outcome === undefined ? null : oneOf(r.outcome, OUTCOMES, "unknown"), matterStatus: oneOf(r.matterStatus, STATUSES, "active") };
+  },
+  setStatus: async (matterId: string, action: "pause" | "resume") => {
+    await call("matterSetStatus", { matterId, action });
+  },
+  change: async (matterId: string, text: string) => toDraft(await call("matterChange", { matterId, text: text.trim() })),
+  confirmChange: async (matterId: string, draftHash: string) => toDraft(await call("matterChange", { matterId, draftHash })),
+  ask: async (text: string, language: Lang, matterId?: string): Promise<AskReply> => {
+    const r = await call("matterAsk", { text: text.trim(), language, ...(matterId ? { matterId } : {}) });
+    return { intent: oneOf(r.intent, INTENTS, "unclear"), matterId: strOrNull(r.matterId), title: strOrNull(r.title), answer: str(r.answer) };
+  },
+  message: async (matterId: string, text: string): Promise<MessageResult> => {
+    const r = await call("matterMessage", { matterId, text: text.trim() });
+    return { id: strOrNull(r.id), question: strOrNull(r.question) };
+  },
+  readNewTime: async (matterId: string, text: string): Promise<MoveResult> => toMove(await call("matterMove", { matterId, text: text.trim() })),
+  moveMeeting: async (matterId: string, start: string): Promise<MoveResult> => toMove(await call("matterMove", { matterId, start })),
+  remove: async (matterId: string) => {
+    await call("matterDelete", { matterId });
+  },
+};
+
+function toMove(r: Raw): MoveResult {
+  return { slot: slotOf(r.slot), free: r.free === true, moved: r.moved === true, question: strOrNull(r.question) };
+}
+
+/* ---------- Live data ---------- */
+
+export type Loaded<T> = { state: "loading" } | { state: "ready"; value: T } | { state: "error" };
+
+/** The owner's matters, live (drafts not confirmed are left out, as in the app). */
+export function useMatterList(uid: string | undefined): Loaded<MatterItem[]> {
+  const [list, setList] = useState<Loaded<MatterItem[]>>({ state: "loading" });
+  useEffect(() => {
+    if (!uid || !assistantShown()) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void remote().then((r) => {
+      if (gone) return;
+      stop = r.listenMatters(
+        uid,
+        (docs) =>
+          setList({
+            state: "ready",
+            value: docs
+              .map((d) => toMatterItem(d.id, d.data))
+              .filter((m) => m.status !== "draft")
+              .sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)),
+          }),
+        () => setList({ state: "error" }),
+      );
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [uid]);
+  return list;
+}
+
+export type PageState = { state: "loading" } | { state: "ready"; page: MatterPage } | { state: "missing" } | { state: "error" };
+
+/**
+ * One matter's page (matterView), read again whenever the matter changes in
+ * Firestore (a reply arrived, a card was decided in the app, it was paused).
+ */
+export function useMatterPage(uid: string | undefined, matterId: string): { page: PageState; reload: () => Promise<void> } {
+  const [page, setPage] = useState<PageState>({ state: "loading" });
+  const seq = useRef(0);
+
+  const reload = useCallback(async () => {
+    const mine = ++seq.current;
+    try {
+      const found = await matters.page(matterId);
+      if (mine === seq.current) setPage(found ? { state: "ready", page: found } : { state: "missing" });
+    } catch {
+      // a failed read keeps what is shown; only a first read that fails says so
+      if (mine === seq.current) setPage((current) => (current.state === "ready" ? current : { state: "error" }));
+    }
+  }, [matterId]);
+
+  useEffect(() => {
+    if (!uid || !assistantShown()) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    let last: string | null = null;
+    void remote().then((r) => {
+      if (gone) return;
+      stop = r.listenMatter(
+        uid,
+        matterId,
+        (data) => {
+          if (!data) {
+            seq.current++;
+            setPage({ state: "missing" });
+            return;
+          }
+          // the first snapshot loads the page; later ones only when something changed
+          const key = `${str(data.updatedAt)}|${num(data.pendingApprovals)}|${str(data.status)}`;
+          if (key === last) return;
+          last = key;
+          void reload();
+        },
+        () => void reload(),
+      );
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [uid, matterId, reload]);
+
+  return { page, reload };
+}
+
+/** A matter's emails, oldest first, live. */
+export function useMatterEmails(uid: string | undefined, matterId: string): Loaded<MatterEmail[]> {
+  const [emails, setEmails] = useState<Loaded<MatterEmail[]>>({ state: "loading" });
+  useEffect(() => {
+    if (!uid || !assistantShown()) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void remote().then((r) => {
+      if (gone) return;
+      stop = r.listenMessages(
+        uid,
+        matterId,
+        THREAD_MAX,
+        (docs) => setEmails({ state: "ready", value: docs.map((d) => toEmail(d.id, d.data)).reverse() }),
+        () => setEmails({ state: "error" }),
+      );
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [uid, matterId]);
+  return emails;
+}
+
+/* ---------- Display helpers ---------- */
+
+/** "Fri, Nov 13, 9:00 AM" in the agenda's zone. */
+export function formatWhen(iso: string, lang: Lang, timeZone: string) {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat(lang === "es" ? "es-ES" : "en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone })
+      .format(date)
+      .replace(/[  ]/g, " ");
+  } catch {
+    return date.toISOString();
+  }
+}
+
+/** "$0.0042" (a matter costs fractions of a cent per step). */
+export const formatCost = (usd: number) => `$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;
+
+/** time_proposal reasons whose approval books the time (the server's BOOKABLE_ON_APPROVE). */
+export const BOOKABLE = new Set<string | null>(["ask_before_booking", "unverified_sender", "outside_windows", "after_end", "owner_confirmed", null]);
+/** reply_draft cards the owner asked for (write to them, the meeting moved). */
+export const OWNER_EMAIL_REASONS = new Set<string | null>(["owner_message", "meeting_moved"]);
+/** Information cards about a contact's email that got no reply. */
+export const NO_REPLY_KINDS = new Set<string>(["new_person", "outside_mandate", "unclear", "time_proposal", "many_replies"]);
+/** Events whose detail is meant for people (names, a time); the others carry internal categories. */
+const READABLE_DETAIL = new Set(["email_sent", "email_received", "email_bounced", "meeting_booked", "meeting_moved", "reply_sent", "follow_up_sent", "email_unconfirmed"]);
+
+export const timelineDetail = (e: TimelineEvent) => (READABLE_DETAIL.has(e.type) && e.detail.trim() ? e.detail.trim() : null);
+
+export const isRunning = (status: MatterStatus) => status === "active" || status === "paused";
+export const isActionIntent = (intent: AskIntent) => ["pause", "resume", "cancel", "change", "new_matter", "move_meeting", "message"].includes(intent);
+
+/**
+ * Splits an email into what was written and the older quoted text below it
+ * ("On Mon ... wrote:", "-----Original Message-----", "> ..." lines), which
+ * the thread shows folded.
+ */
+export function splitQuoted(text: string): { body: string; quoted: string } {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((line, i) => {
+    const l = line.trim();
+    if (/^-{2,}\s*(original message|mensaje original|forwarded message|mensaje reenviado)\s*-{2,}$/i.test(l)) return true;
+    if (/^(on|el)\s.{4,200}\s(wrote|escribi[oó]):$/i.test(l)) return true;
+    // an Outlook header block: "From: ..." followed by "Sent:" or "Date:" (or the Spanish ones)
+    if (/^(from|de):\s/i.test(l) && /^(sent|date|enviado|fecha):\s/i.test((lines[i + 1] ?? "").trim())) return i > 0;
+    return l.startsWith(">") && lines.slice(i).every((x) => !x.trim() || x.trim().startsWith(">"));
+  });
+  if (start <= 0) return { body: text.trim(), quoted: "" };
+  return { body: lines.slice(0, start).join("\n").trim(), quoted: lines.slice(start).join("\n").trim() };
+}

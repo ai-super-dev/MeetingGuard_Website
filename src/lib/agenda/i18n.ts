@@ -19,9 +19,10 @@ export const agendaEn = {
     account: "Profile",
     signIn: "Sign in",
     invite: "Invitation",
+    assistant: "Assistant",
     description: "Your Meeting Guard AI agenda on the web: the same account, meetings and tasks as the app.",
   },
-  nav: { main: "Agenda menu", dashboard: "Dashboard", agenda: "Meetings", calendar: "Calendar", tasks: "Tasks", account: "Profile", site: "Back to website" },
+  nav: { main: "Agenda menu", dashboard: "Dashboard", agenda: "Meetings", calendar: "Calendar", tasks: "Tasks", assistant: "Assistant", account: "Profile", site: "Back to website" },
 
   dashboard: {
     greeting: { morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening" },
@@ -693,9 +694,10 @@ export const agendaEs: AgendaDict = {
     account: "Perfil",
     signIn: "Iniciar sesión",
     invite: "Invitación",
+    assistant: "Asistente",
     description: "Tu agenda de Meeting Guard AI en la web: la misma cuenta, reuniones y tareas que en la app.",
   },
-  nav: { main: "Menú de la agenda", dashboard: "Panel", agenda: "Reuniones", calendar: "Calendario", tasks: "Tareas", account: "Perfil", site: "Volver al sitio web" },
+  nav: { main: "Menú de la agenda", dashboard: "Panel", agenda: "Reuniones", calendar: "Calendario", tasks: "Tareas", assistant: "Asistente", account: "Perfil", site: "Volver al sitio web" },
 
   dashboard: {
     greeting: { morning: "Buenos días", afternoon: "Buenas tardes", evening: "Buenas noches" },

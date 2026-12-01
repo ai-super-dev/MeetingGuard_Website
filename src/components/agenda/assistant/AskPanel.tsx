@@ -1,0 +1,252 @@
+"use client";
+
+import { useState } from "react";
+import { useAs } from "@/lib/agenda/assistantI18n";
+import { formatWhen, isActionIntent, matters, REQUEST_CHARS, ANSWER_CHARS, type AskReply, type Lang, type MatterDraft, type Slot } from "@/lib/agenda/matters";
+import { Button, useToast } from "../ui";
+import { Note, TextBox, useRunner } from "./shared";
+
+type Busy = "ask" | "act" | "confirmChange" | "move" | "letThemKnow";
+
+/**
+ * Ask the assistant, typed (A6; the app's AskPanel without the voice). On the
+ * assistant's home it covers every running matter; on a matter page, that one.
+ *
+ * - The words go to matterAsk. A status answer is shown.
+ * - An action (pause, resume, cancel, change, move the meeting, write to them,
+ *   a new matter) is never done by the server: the panel shows its question
+ *   with Yes and Not now.
+ * - A change is drafted (matterChange), its read-back shown, and applied only
+ *   on Yes with its hash. When it touches what the contact was told, the panel
+ *   offers to let them know (an email card, never sent by itself).
+ */
+export function AskPanel({
+  lang,
+  zone,
+  matterId,
+  contactName,
+  onChanged,
+  onNewMatter,
+}: {
+  lang: Lang;
+  zone: string;
+  matterId?: string;
+  contactName?: string;
+  onChanged: () => void;
+  onNewMatter?: (text: string) => void;
+}) {
+  const t = useAs();
+  const toast = useToast();
+  const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState("");
+  const [reply, setReply] = useState<AskReply | null>(null);
+  const [change, setChange] = useState<MatterDraft | null>(null);
+  const [changeWords, setChangeWords] = useState("");
+  const [move, setMove] = useState<{ matterId: string; slot: Slot; free: boolean } | null>(null);
+  const [letThem, setLetThem] = useState<{ matterId: string; words: string } | null>(null);
+  const { busy, run } = useRunner<Busy>();
+  const someone = contactName || t.contact.someone;
+
+  const clear = () => {
+    setReply(null);
+    setChange(null);
+    setMove(null);
+    setLetThem(null);
+  };
+
+  const ask = () =>
+    run("ask", async () => {
+      const words = question.trim();
+      if (!words) return;
+      clear();
+      const answer = await matters.ask(words, lang, matterId);
+      setReply(answer);
+      setAsked(words);
+      setQuestion("");
+    });
+
+  const answerChange = () =>
+    run("act", async () => {
+      if (!change || !question.trim()) return;
+      const drafted = await matters.change(change.matterId, question);
+      setChange(drafted);
+      setChangeWords((before) => `${before}\n${question.trim()}`.trim());
+      setQuestion("");
+    });
+
+  /** The owner's words become an email card (or a question back). */
+  const writeToThem = async (id: string, words: string, title: string | null) => {
+    const written = await matters.message(id, words);
+    if (written.id) {
+      setReply(null);
+      toast(t.contact.written);
+      onChanged();
+    } else {
+      setReply({ intent: "status", matterId: id, title, answer: written.question ?? "" });
+    }
+  };
+
+  const act = () =>
+    run("act", async () => {
+      if (!reply) return;
+      if (reply.intent === "new_matter") {
+        setReply(null);
+        onNewMatter?.(asked);
+        return;
+      }
+      const id = reply.matterId;
+      if (!id) return;
+      if (reply.intent === "pause" || reply.intent === "resume") {
+        await matters.setStatus(id, reply.intent);
+        toast(t.ask.done[reply.intent]);
+        setReply(null);
+        onChanged();
+      } else if (reply.intent === "cancel") {
+        await matters.cancel(id);
+        toast(t.ask.done.cancel);
+        setReply(null);
+        onChanged();
+      } else if (reply.intent === "change") {
+        const drafted = await matters.change(id, asked);
+        setReply(null);
+        setChange(drafted);
+        setChangeWords(asked);
+      } else if (reply.intent === "move_meeting") {
+        const read = await matters.readNewTime(id, asked);
+        if (read.slot) {
+          setReply(null);
+          setMove({ matterId: id, slot: read.slot, free: read.free });
+        } else {
+          setReply({ ...reply, intent: "status", answer: read.question ?? "" });
+        }
+      } else if (reply.intent === "message") {
+        await writeToThem(id, asked, reply.title);
+      }
+    });
+
+  const confirmChange = () =>
+    run("confirmChange", async () => {
+      if (!change?.draftHash) return;
+      const applied = await matters.confirmChange(change.matterId, change.draftHash);
+      toast(t.ask.done.change);
+      setChange(null);
+      if (applied.letThemKnow) setLetThem({ matterId: change.matterId, words: changeWords });
+      onChanged();
+    });
+
+  const confirmMove = () =>
+    run("move", async () => {
+      if (!move) return;
+      const moved = await matters.moveMeeting(move.matterId, move.slot.start);
+      setMove(null);
+      if (moved.moved) {
+        toast(t.move.moved);
+        onChanged();
+      } else if (moved.question) {
+        setReply({ intent: "status", matterId: move.matterId, title: null, answer: moved.question });
+      }
+    });
+
+  const letThemKnow = () =>
+    run("letThemKnow", async () => {
+      if (!letThem) return;
+      const target = letThem;
+      setLetThem(null);
+      await writeToThem(target.matterId, `${t.letThemKnow.instruction} ${target.words}`, null);
+    });
+
+  const answering = !!change && !change.draftHash;
+  const action = reply && isActionIntent(reply.intent) ? reply.intent : null;
+  const box = "mt-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5";
+
+  return (
+    <div>
+      <TextBox
+        label={matterId ? t.ask.labelMatter : t.ask.labelAll}
+        placeholder={t.ask.placeholder}
+        value={question}
+        onChange={setQuestion}
+        max={answering ? ANSWER_CHARS : REQUEST_CHARS}
+        rows={2}
+        onSubmit={() => void (answering ? answerChange() : ask())}
+        disabled={busy !== null}
+      />
+      <Button variant="primary" className="mt-3" onClick={() => void (answering ? answerChange() : ask())} busy={busy === "ask" || (answering && busy === "act")} disabled={busy !== null || !question.trim()}>
+        {t.ask.send}
+      </Button>
+
+      {reply && (
+        <div className={box} aria-live="polite">
+          <p className="text-[0.9rem] leading-relaxed whitespace-pre-wrap">{reply.answer}</p>
+          {action && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => void act()} busy={busy === "act"} disabled={busy !== null}>
+                {t.ask.yes[action] ?? t.ask.send}
+              </Button>
+              <Button onClick={() => setReply(null)} disabled={busy !== null}>
+                {t.ask.notNow}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {move && (
+        <div className={box}>
+          <p className="text-[0.95rem] font-semibold">{t.move.newTime(formatWhen(move.slot.start, lang, zone))}</p>
+          <p className="mt-1 text-[0.84rem] text-white/60">{move.free ? t.move.free : t.move.busy}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => void confirmMove()} busy={busy === "move"} disabled={busy !== null}>
+              {t.move.apply}
+            </Button>
+            <Button onClick={() => setMove(null)} disabled={busy !== null}>
+              {t.ask.notNow}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {letThem && (
+        <div className={box}>
+          <p className="text-[0.9rem] leading-relaxed">{t.letThemKnow.question(someone)}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => void letThemKnow()} busy={busy === "letThemKnow"} disabled={busy !== null}>
+              {t.letThemKnow.yes}
+            </Button>
+            <Button onClick={() => setLetThem(null)} disabled={busy !== null}>
+              {t.ask.notNow}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {change && (
+        <div className={box}>
+          {change.questions.length > 0 && (
+            <ul className="mb-2 list-disc space-y-1 pl-5 text-[0.9rem]">
+              {change.questions.map((q) => (
+                <li key={q}>{q}</li>
+              ))}
+            </ul>
+          )}
+          {change.draftHash ? (
+            <>
+              <p className="text-[0.95rem] font-semibold">{t.ask.changeTitle}</p>
+              <p className="mt-1.5 text-[0.9rem] leading-relaxed whitespace-pre-wrap text-white/85">{change.readBack}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="primary" onClick={() => void confirmChange()} busy={busy === "confirmChange"} disabled={busy !== null}>
+                  {t.ask.confirmChange}
+                </Button>
+                <Button onClick={() => setChange(null)} disabled={busy !== null}>
+                  {t.ask.notNow}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Note className="mt-1">{t.ask.answerChange}</Note>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

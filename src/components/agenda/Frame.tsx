@@ -3,14 +3,14 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, CalendarClock, CalendarDays, CircleAlert, CircleUser, House, Info, LayoutDashboard, ListChecks, Smartphone, WifiOff, X } from "lucide-react";
+import { ArrowLeft, Bot, CalendarClock, CalendarDays, CircleAlert, CircleUser, House, Info, LayoutDashboard, ListChecks, Smartphone, WifiOff, X } from "lucide-react";
 import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AppMark, Logo } from "@/components/ui/Logo";
 import { StoreBadges } from "@/components/ui/StoreBadges";
 import { useNow, useOnline } from "@/lib/agenda/hooks";
 import { useA } from "@/lib/agenda/i18n";
-import { LIVE } from "@/lib/agenda/config";
+import { LIVE, MATTERS_ENABLED } from "@/lib/agenda/config";
 import { effectivePlan } from "@/lib/agenda/plans";
 import { leaveRefused, useAgenda, type RefusedAccount } from "@/lib/agenda/store";
 import { useHref } from "@/lib/language";
@@ -18,13 +18,17 @@ import { splitPath } from "@/lib/routes";
 import { AlertsBar } from "./MeetingAlerts";
 import { Button, Dialog, Spinner } from "./ui";
 
-const NAV = [
+const ALL_NAV = [
   { key: "dashboard", path: "/app", Icon: LayoutDashboard },
   { key: "agenda", path: "/app/meetings", Icon: CalendarClock },
   { key: "calendar", path: "/app/calendar", Icon: CalendarDays },
   { key: "tasks", path: "/app/tasks", Icon: ListChecks },
+  { key: "assistant", path: "/app/assistant", Icon: Bot },
   { key: "account", path: "/app/account", Icon: CircleUser },
 ] as const;
+
+// the AI executive assistant only in builds where it is switched on (NEXT_PUBLIC_MATTERS_ENABLED)
+const NAV = ALL_NAV.filter((n) => n.key !== "assistant" || (MATTERS_ENABLED && LIVE));
 
 const BANNER_KEY = "mg-agenda-banner-closed";
 
@@ -282,7 +286,7 @@ export function AgendaFrame({ title, children, actions }: { title: string; child
         aria-label={a.nav.main}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-bar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className={`grid ${NAV.length > 5 ? "grid-cols-6" : "grid-cols-5"}`}>
           {NAV.map(({ key, path: to, Icon }) => {
             const active = path === to;
             return (

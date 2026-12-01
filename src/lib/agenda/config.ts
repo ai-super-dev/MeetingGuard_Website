@@ -29,5 +29,12 @@ export const APPLE_SIGN_IN = process.env.NEXT_PUBLIC_APPLE_SIGN_IN === "1";
 export const MSAL_CLIENT_ID = process.env.NEXT_PUBLIC_MSAL_CLIENT_ID ?? "";
 export const MSAL_TENANT = process.env.NEXT_PUBLIC_MSAL_TENANT || "common";
 
+/**
+ * The AI executive assistant's page (A6): "1" shows it. Off by default, so it
+ * stays hidden on the live site until the beta. The server still decides who
+ * may use it.
+ */
+export const MATTERS_ENABLED = process.env.NEXT_PUBLIC_MATTERS_ENABLED === "1";
+
 /** For testing against the local Firebase emulators. */
 export const EMULATOR_HOST = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR_HOST ?? "";

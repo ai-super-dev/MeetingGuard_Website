@@ -1,0 +1,188 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Send, X } from "lucide-react";
+import { useAs } from "@/lib/agenda/assistantI18n";
+import { ANSWER_CHARS, matters, REQUEST_CHARS, type ConfirmResult, type Lang, type MatterDraft } from "@/lib/agenda/matters";
+import { Button, IconButton } from "../ui";
+import { EmailView, Note, Panel, TextBox, useRunner } from "./shared";
+
+type Done = { kind: "sent" } | { kind: "sending" } | { kind: "not_sent" } | { kind: "unknown"; inactiveRecipient: boolean } | { kind: "cancelled" };
+
+const doneFor = (r: ConfirmResult): Done =>
+  r.outcome === "sent" ? { kind: "sent" } : r.outcome === "sending" ? { kind: "sending" } : r.outcome === "failed" ? { kind: "not_sent" } : { kind: "unknown", inactiveRecipient: r.inactiveRecipient };
+
+/**
+ * Hand over a new matter by typing (A6), the same steps as in the app:
+ * 1. matterDraft with the owner's words; the assistant asks what it needs (matterRevise).
+ * 2. It reads back what it will do and shows the first email exactly as it goes out.
+ * 3. "Confirm and send" sends that draft's hash (matterConfirm). The server sends
+ *    only that version, and only once: a second confirm (a double click, or the
+ *    app at the same time) answers how the first one went.
+ */
+export function NewMatter({ lang, zone, initialText = "", onOpen, onClose }: { lang: Lang; zone: string; initialText?: string; onOpen: (matterId: string) => void; onClose: () => void }) {
+  const t = useAs();
+  const [request, setRequest] = useState(initialText);
+  const [answer, setAnswer] = useState("");
+  const [draft, setDraft] = useState<MatterDraft | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
+  const { busy, run } = useRunner<"prepare" | "answer" | "confirm" | "cancel">();
+  const top = useRef<HTMLDivElement>(null);
+
+  // each new step starts at its top
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: "nearest" });
+  }, [draft?.draftHash, done]);
+
+  const prepare = (text: string = request) =>
+    run("prepare", async () => {
+      if (!text.trim()) return;
+      setDraft(await matters.draft(text, lang, zone));
+      setAnswer("");
+    });
+
+  const sendAnswer = () =>
+    run("answer", async () => {
+      if (!draft || !answer.trim()) return;
+      setDraft(await matters.revise(draft.matterId, answer));
+      setAnswer("");
+    });
+
+  const confirm = () =>
+    run("confirm", async () => {
+      if (!draft?.draftHash) return;
+      setDone(doneFor(await matters.confirm(draft.matterId, draft.draftHash)));
+    });
+
+  const cancel = () =>
+    run("cancel", async () => {
+      if (!draft) return;
+      await matters.cancel(draft.matterId);
+      setDone({ kind: "cancelled" });
+    });
+
+  // words handed over from "Ask the assistant" are drafted at once
+  const started = useRef(false);
+  useEffect(() => {
+    if (!initialText || started.current) return;
+    started.current = true;
+    void prepare(initialText);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with the words handed over
+  }, []);
+
+  const startOver = () => {
+    setDraft(null);
+    setDone(null);
+    setRequest("");
+    setAnswer("");
+  };
+
+  const close = (
+    <IconButton label={t.page.back} onClick={onClose} disabled={busy !== null}>
+      <X className="h-4 w-4" />
+    </IconButton>
+  );
+
+  if (done && draft) {
+    return (
+      <div ref={top}>
+        <Panel title={draft.title} extra={close}>
+          <div className="space-y-3">
+            {done.kind === "sent" && <Note tone="ok">{t.result.sent}</Note>}
+            {done.kind === "cancelled" && <Note>{t.result.cancelled}</Note>}
+            {done.kind === "not_sent" && <Note tone="warning">{t.result.notSent}</Note>}
+            {done.kind === "sending" && <Note>{t.result.sending}</Note>}
+            {/* no retry: it may have gone out, and it is never sent twice */}
+            {done.kind === "unknown" && <Note tone="warning">{draft.firstEmail?.cc.length && !done.inactiveRecipient ? t.result.unknown : t.result.unknownNoCopy}</Note>}
+            <div className="flex flex-wrap gap-2">
+              {done.kind === "not_sent" && (
+                <Button variant="primary" onClick={() => void confirm()} busy={busy === "confirm"} disabled={busy !== null}>
+                  {t.result.retry}
+                </Button>
+              )}
+              {done.kind === "sending" && (
+                <Button variant="primary" onClick={() => void confirm()} busy={busy === "confirm"} disabled={busy !== null}>
+                  {t.result.checkAgain}
+                </Button>
+              )}
+              {done.kind !== "cancelled" && (
+                <Button variant="detail" onClick={() => onOpen(draft.matterId)} disabled={busy !== null}>
+                  {t.openMatter}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
+              )}
+              <Button onClick={startOver} disabled={busy !== null}>
+                {t.newMatter}
+              </Button>
+            </div>
+          </div>
+        </Panel>
+      </div>
+    );
+  }
+
+  if (!draft) {
+    return (
+      <div ref={top}>
+        <Panel title={t.home.newTitle} extra={close}>
+          <p className="mb-4 text-[0.86rem] text-white/60">{t.home.newHint}</p>
+          <TextBox label={t.request.label} placeholder={t.request.placeholder} value={request} onChange={setRequest} max={REQUEST_CHARS} rows={6} onSubmit={() => void prepare()} disabled={busy !== null} />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button variant="meeting" onClick={() => void prepare()} busy={busy === "prepare"} disabled={busy !== null || !request.trim()}>
+              <Send className="h-4 w-4" aria-hidden />
+              {t.prepare}
+            </Button>
+            <span className="text-[0.78rem] text-white/45">{t.confirmHint}</span>
+          </div>
+        </Panel>
+      </div>
+    );
+  }
+
+  const ready = !!(draft.firstEmail && draft.draftHash);
+  return (
+    <div ref={top} className="space-y-4">
+      <Panel title={draft.title} extra={close}>
+        {draft.questions.length > 0 && (
+          <div>
+            <h3 className="text-[0.95rem] font-semibold">{t.questions.title}</h3>
+            <ul className="mt-2 mb-4 list-disc space-y-1.5 pl-5 text-[0.9rem] text-white/85">
+              {draft.questions.map((q) => (
+                <li key={q}>{q}</li>
+              ))}
+            </ul>
+            <TextBox label={t.questions.answerLabel} value={answer} onChange={setAnswer} max={ANSWER_CHARS} onSubmit={() => void sendAnswer()} disabled={busy !== null} />
+            <Button variant="primary" className="mt-3" onClick={() => void sendAnswer()} busy={busy === "answer"} disabled={busy !== null || !answer.trim()}>
+              {t.questions.send}
+            </Button>
+          </div>
+        )}
+        {ready && draft.firstEmail && (
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-[0.95rem] font-semibold">{t.readBack.title}</h3>
+              <p className="mt-2 text-[0.9rem] leading-relaxed whitespace-pre-wrap text-white/85">{draft.readBack}</p>
+            </div>
+            <div>
+              <h3 className="mb-2 text-[0.95rem] font-semibold">{t.email.title}</h3>
+              <EmailView from={draft.firstEmail.from} to={draft.firstEmail.to} cc={draft.firstEmail.cc} subject={draft.firstEmail.subject} text={draft.firstEmail.text} />
+            </div>
+            <Button variant="meeting" className="h-11 px-6" onClick={() => void confirm()} busy={busy === "confirm"} disabled={busy !== null}>
+              <Send className="h-4 w-4" aria-hidden />
+              {t.confirm}
+            </Button>
+            <div className="border-t border-white/[0.06] pt-4">
+              <TextBox label={t.change.label} value={answer} onChange={setAnswer} max={ANSWER_CHARS} onSubmit={() => void sendAnswer()} disabled={busy !== null} />
+              <Button className="mt-3" onClick={() => void sendAnswer()} busy={busy === "answer"} disabled={busy !== null || !answer.trim()}>
+                {t.change.send}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Panel>
+      <Button variant="ghost" className="text-accent-soft! hover:bg-accent/10!" onClick={() => void cancel()} busy={busy === "cancel"} disabled={busy !== null}>
+        {t.cancel}
+      </Button>
+    </div>
+  );
+}

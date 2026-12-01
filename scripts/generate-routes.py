@@ -29,6 +29,7 @@ AGENDA = [
     ("meetings", "MeetingsPage", "agenda"),
     ("calendar", "CalendarPage", "calendar"),
     ("tasks", "TasksPage", "tasks"),
+    ("assistant", "AssistantPage", "assistant"),
     ("account", "AccountPage", "account"),
     ("sign-in", "SignInPage", "signIn"),
     ("invite", "InvitePage", "invite"),
