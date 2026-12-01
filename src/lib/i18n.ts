@@ -427,14 +427,17 @@ export const en = {
     line2: "that works for you.",
     body: "Delegate by voice. It emails, follows up and books, and you approve every step. You are copied on every email.",
     addon: "Available as an add-on subscription.",
-    visual: {
-      ask: "Find 30 minutes with Carlos next week",
-      to: "To: Carlos",
-      cc: "Cc: you",
-      subject: "30 minutes next week?",
-      steps: ["Email sent", "Follow-up sent", "Carlos picked Tue 11:00", "You approved. Booked."],
-      booked: "Tue 11:00 with Carlos, in your calendar",
+    video: {
+      src: "/videos/assistant-walkthrough-en.mp4",
+      poster: "/videos/assistant-walkthrough-en.jpg",
+      label: "Walkthrough of the AI executive assistant on the web agenda",
+      note: "A walkthrough on the web agenda, with sample data (1:33).",
     },
+    points: [
+      "It works only inside the limits you confirm for each matter.",
+      "You get a copy of every email it sends.",
+      "It never pays, signs or agrees to money. It asks you first.",
+    ],
   },
 
   faqHome: { title: "FAQ" },
@@ -865,14 +868,17 @@ export const es: Dict = {
     line2: "que trabaja para ti.",
     body: "Delega con la voz. Escribe correos, hace seguimiento y reserva, y tú apruebas cada paso. Te copia en cada correo.",
     addon: "Disponible como suscripción adicional.",
-    visual: {
-      ask: "Busca 30 minutos con Carlos la próxima semana",
-      to: "Para: Carlos",
-      cc: "Cc: tú",
-      subject: "¿30 minutos la próxima semana?",
-      steps: ["Correo enviado", "Seguimiento enviado", "Carlos eligió mar 11:00", "Lo aprobaste. Reservado."],
-      booked: "Mar 11:00 con Carlos, en tu calendario",
+    video: {
+      src: "/videos/assistant-walkthrough-es.mp4",
+      poster: "/videos/assistant-walkthrough-es.jpg",
+      label: "Recorrido por el asistente ejecutivo de IA en la agenda web",
+      note: "Un recorrido por la agenda web, con datos de ejemplo (1:33).",
     },
+    points: [
+      "Solo trabaja dentro de los límites que confirmas para cada asunto.",
+      "Recibes una copia de cada correo que envía.",
+      "Nunca paga, firma ni acepta nada de dinero. Te pregunta antes.",
+    ],
   },
 
   faqHome: { title: "Preguntas frecuentes" },

@@ -2,14 +2,13 @@
 
 /*
  * Home sections added by the website brief: the daily briefing block, the
- * pricing teaser, the assistant teaser with the waitlist and the FAQ (5).
+ * pricing teaser, the assistant section (its walkthrough video and the
+ * waitlist) and the FAQ (5).
  */
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView } from "motion/react";
-import { CalendarCheck2, Check, Crown, Gift, Mail, Sparkles, Volume2 } from "lucide-react";
+import { Crown, Gift, Sparkles, Volume2 } from "lucide-react";
 import { WaitlistForm } from "@/components/forms/Forms";
-import { Reveal, useReducedMotionSafe } from "@/components/motion";
+import { Reveal } from "@/components/motion";
 import { CheckList, Headline, Tag } from "@/components/page/blocks";
 import { FaqAccordion, type FaqItem } from "@/components/page/FaqAccordion";
 import { SummaryScreen } from "@/components/phone/flows";
@@ -91,86 +90,58 @@ export function PricingTeaser() {
   );
 }
 
-/* ---------- assistant teaser ---------- */
+/* ---------- assistant (A7: the section with the walkthrough video) ---------- */
 
-/** The assistant at work: the request, the email (you in copy) and each step until it is booked. */
-export function AssistantVisual() {
-  const t = useT();
-  const v = t.assistantTeaser.visual;
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { amount: 0.4 });
-  const reduce = useReducedMotionSafe();
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    if (!inView || reduce) return;
-    const timer = setInterval(() => setStep((s) => (s + 1) % (v.steps.length + 1)), 1500);
-    return () => clearInterval(timer);
-  }, [inView, reduce, v.steps.length]);
-  const shown = reduce ? v.steps.length : step;
-
-  return (
-    <div ref={ref} className="w-full max-w-[360px] space-y-3">
-      <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-tr-md bg-white/[0.08] px-4 py-2.5 text-[0.85rem] text-white/90">&quot;{v.ask}&quot;</p>
-      <div className="rounded-2xl border border-white/[0.08] bg-panel p-4">
-        <div className="flex items-center gap-2 text-[0.75rem] text-white/50">
-          <Mail className="h-3.5 w-3.5" aria-hidden />
-          <span>{v.to}</span>
-          <span className="ml-auto rounded-full bg-accent/12 px-2 py-0.5 text-accent-soft">{v.cc}</span>
-        </div>
-        <p className="mt-2 text-[0.92rem] font-medium text-white">{v.subject}</p>
-        <ol className="mt-4 space-y-2">
-          {v.steps.map((s, i) => (
-            <li key={s} className="flex items-center gap-2.5 text-[0.8rem]">
-              <span
-                className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border transition-colors duration-500 ${
-                  i < shown ? (i === v.steps.length - 1 ? "border-emerald-400 bg-emerald-400" : "border-white/60 bg-white/60") : "border-white/20"
-                }`}
-              >
-                {i < shown && <Check className="h-2.5 w-2.5 text-on-inverse" strokeWidth={4} aria-hidden />}
-              </span>
-              <span className={`transition-colors duration-500 ${i < shown ? "text-white/85" : "text-white/35"}`}>{s}</span>
-            </li>
-          ))}
-        </ol>
-        <AnimatePresence>
-          {shown === v.steps.length && (
-            <motion.p
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-400/10 px-3 py-2 text-[0.78rem] text-emerald-300"
-            >
-              <CalendarCheck2 className="h-4 w-4" aria-hidden />
-              {v.booked}
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
-}
-
+/**
+ * The AI executive assistant: what it is, the walkthrough video (the web agenda with sample
+ * data, captions burned in, so it works without sound), what it never does, and the waitlist.
+ * The video loads only when played (the still image shows until then).
+ */
 export function AssistantTeaser() {
   const t = useT();
   const a = t.assistantTeaser;
   return (
     <section id="assistant" aria-labelledby="assistant-title" className="relative overflow-x-clip py-14 sm:py-[4.5rem]">
       <div className="container-page">
-        <div className="mx-auto grid max-w-[1000px] items-center gap-14 md:grid-cols-2 md:gap-16">
-          <Reveal className="text-center md:text-left">
-            <p className="eyebrow flex items-center justify-center gap-2 md:justify-start">
-              <Sparkles className="h-4 w-4 text-warm" aria-hidden />
-              {a.eyebrow}
-            </p>
-            <Headline id="assistant-title" line1={a.line1} line2={a.line2} className="mt-3" />
-            <p className="mx-auto mt-4 max-w-md text-[0.98rem] leading-relaxed text-white/60 md:mx-0">{a.body}</p>
-            <WaitlistForm id="home-waitlist" className="mx-auto mt-7 max-w-md text-left md:mx-0" />
-            <p className="mt-2 text-[0.8rem] text-white/45">{a.addon}</p>
-          </Reveal>
-          <Reveal delay={0.1} className="flex justify-center">
-            <AssistantVisual />
-          </Reveal>
-        </div>
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <p className="eyebrow flex items-center justify-center gap-2">
+            <Sparkles className="h-4 w-4 text-warm" aria-hidden />
+            {a.eyebrow}
+          </p>
+          <Headline id="assistant-title" line1={a.line1} line2={a.line2} className="mt-3" />
+          <p className="mx-auto mt-4 max-w-xl text-[0.98rem] leading-relaxed text-white/60">{a.body}</p>
+        </Reveal>
+
+        <Reveal delay={0.1} className="relative mx-auto mt-10 max-w-[1000px]">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -inset-x-10 -top-10 bottom-0 rounded-full bg-[radial-gradient(closest-side,rgba(79,141,249,0.16),transparent)] blur-2xl"
+          />
+          <figure className="relative">
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#05070d] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:rounded-3xl">
+              <video
+                key={a.video.src}
+                controls
+                playsInline
+                preload="none"
+                poster={a.video.poster}
+                aria-label={a.video.label}
+                className="block aspect-[8/5] h-auto w-full bg-[#05070d]"
+              >
+                <source src={a.video.src} type="video/mp4" />
+              </video>
+            </div>
+            <figcaption className="mt-3 text-center text-[0.8rem] text-white/45">{a.video.note}</figcaption>
+          </figure>
+        </Reveal>
+
+        <Reveal delay={0.1} className="mx-auto mt-10 grid max-w-[1000px] items-start gap-10 md:grid-cols-2 md:gap-16">
+          <CheckList items={a.points} className="mx-auto w-fit md:mx-0" />
+          <div className="mx-auto w-full max-w-md md:mx-0">
+            <WaitlistForm id="home-waitlist" className="text-left" />
+            <p className="mt-2 text-center text-[0.8rem] text-white/45 md:text-left">{a.addon}</p>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
