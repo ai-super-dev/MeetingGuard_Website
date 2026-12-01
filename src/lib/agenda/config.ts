@@ -36,5 +36,13 @@ export const MSAL_TENANT = process.env.NEXT_PUBLIC_MSAL_TENANT || "common";
  */
 export const MATTERS_ENABLED = process.env.NEXT_PUBLIC_MATTERS_ENABLED === "1";
 
+/**
+ * App Check (A7, switched on by the server in A9): the reCAPTCHA Enterprise site
+ * key of the web app, from Firebase console > App Check > Apps. With it, every
+ * call to the app's functions and every Firestore read carries an App Check
+ * token. Empty (the default): App Check is off and nothing changes.
+ */
+export const APPCHECK_SITE_KEY = process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY ?? "";
+
 /** For testing against the local Firebase emulators. */
 export const EMULATOR_HOST = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR_HOST ?? "";

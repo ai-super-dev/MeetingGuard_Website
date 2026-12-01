@@ -93,7 +93,95 @@ export type AskIntent = "status" | "pause" | "resume" | "cancel" | "change" | "n
 export type AskReply = { intent: AskIntent; matterId: string | null; title: string | null; answer: string };
 export type MessageResult = { id: string | null; question: string | null };
 export type MoveResult = { slot: Slot | null; free: boolean; moved: boolean; question: string | null };
-export type AssistantSettings = { consent: { version: number; at: string } | null; consentVersion: number };
+export type AssistantSettings = {
+  consent: { version: number; at: string } | null;
+  consentVersion: number;
+  prefs: MatterPrefs;
+  /** The assistant's own address (forwards for "Watch a thread" go here). */
+  address: string;
+  /** Matters running (active or paused), for "also change my running matters". */
+  openMatters: number;
+};
+
+/** The owner's assistant settings (the app's matterPrefs; the server checks every value again). */
+export type MatterPrefs = {
+  followUpEveryDays: number;
+  /** 0: no follow-ups unless the owner asks for them. */
+  followUpMaxCount: number;
+  workStart: string;
+  workEnd: string;
+  /** 0 Sunday to 6 Saturday. */
+  workDays: number[];
+  emailLanguage: "auto" | "en" | "es";
+  signature: string;
+  copyOwner: "cc" | "daily_summary";
+  /** null: the assistant asks. */
+  defaultDays: number | null;
+  meetingMinutes: number;
+  sendFrom: "mailbox" | "assistant";
+  /** 0: none. */
+  briefingMinutes: number;
+  summaryTime: string;
+};
+
+/** The app's DEFAULT_MATTER_PREFS. */
+export const DEFAULT_PREFS: MatterPrefs = {
+  followUpEveryDays: 2,
+  followUpMaxCount: 3,
+  workStart: "09:00",
+  workEnd: "18:00",
+  workDays: [1, 2, 3, 4, 5],
+  emailLanguage: "auto",
+  signature: "",
+  copyOwner: "cc",
+  defaultDays: null,
+  meetingMinutes: 30,
+  sendFrom: "mailbox",
+  briefingMinutes: 30,
+  summaryTime: "08:00",
+};
+
+export const SIGNATURE_CHARS = 120;
+const HHMM = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+/** The same checks as the app's matterPrefsSchema, before anything is sent. */
+export function prefsValid(p: MatterPrefs) {
+  const int = (v: number, min: number, max: number) => Number.isInteger(v) && v >= min && v <= max;
+  return (
+    int(p.followUpEveryDays, 1, 14) &&
+    int(p.followUpMaxCount, 0, 10) &&
+    HHMM.test(p.workStart) &&
+    HHMM.test(p.workEnd) &&
+    p.workStart < p.workEnd &&
+    p.workDays.length >= 1 &&
+    new Set(p.workDays).size === p.workDays.length &&
+    p.workDays.every((d) => int(d, 0, 6)) &&
+    p.signature.length <= SIGNATURE_CHARS &&
+    !/[\r\n]/.test(p.signature) &&
+    (p.defaultDays === null || int(p.defaultDays, 1, 90)) &&
+    int(p.meetingMinutes, 5, 480) &&
+    int(p.briefingMinutes, 0, 240) &&
+    HHMM.test(p.summaryTime)
+  );
+}
+
+/** The usage meter: this month's allowance and today's limits. */
+export type Used = { used: number; limit: number };
+export type MatterUsageMeter = {
+  month: string;
+  resetsAt: string;
+  matters: Used;
+  emails: Used;
+  voiceMinutes: Used;
+  today: { drafts: Used; sends: Used; capReached: boolean };
+};
+
+/** The owner's Microsoft mailbox (connecting it stays in the app: its sign-in returns to the app). */
+export type MailboxStatus = { available: boolean; connected: boolean; address: string | null };
+
+/** "Watch a thread": an email the owner forwarded from their mailbox, waiting for them. */
+export type WatchItem = { id: string; fromName: string | null; fromEmail: string | null; subject: string; preview: string; receivedAt: string; drafted: boolean };
+export type WatchList = { available: boolean; address: string | null; items: WatchItem[] };
 
 /** One email of a matter's thread. */
 export type MatterEmail = {
@@ -200,6 +288,84 @@ function toDraft(v: unknown): MatterDraft {
   };
 }
 
+function toPrefs(v: unknown): MatterPrefs {
+  const p = obj(v);
+  const d = DEFAULT_PREFS;
+  const n = (x: unknown, fallback: number) => (typeof x === "number" && Number.isInteger(x) ? x : fallback);
+  const hhmm = (x: unknown, fallback: string) => (typeof x === "string" && HHMM.test(x) ? x : fallback);
+  const days = Array.isArray(p.workDays) ? p.workDays.filter((x): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 6) : [];
+  return {
+    followUpEveryDays: n(p.followUpEveryDays, d.followUpEveryDays),
+    followUpMaxCount: n(p.followUpMaxCount, d.followUpMaxCount),
+    workStart: hhmm(p.workStart, d.workStart),
+    workEnd: hhmm(p.workEnd, d.workEnd),
+    workDays: days.length ? [...new Set(days)] : d.workDays,
+    emailLanguage: oneOf(p.emailLanguage, ["auto", "en", "es"] as const, d.emailLanguage),
+    signature: str(p.signature, d.signature),
+    copyOwner: oneOf(p.copyOwner, ["cc", "daily_summary"] as const, d.copyOwner),
+    defaultDays: p.defaultDays === null ? null : n(p.defaultDays, 0) || d.defaultDays,
+    meetingMinutes: n(p.meetingMinutes, d.meetingMinutes),
+    sendFrom: oneOf(p.sendFrom, ["mailbox", "assistant"] as const, d.sendFrom),
+    briefingMinutes: n(p.briefingMinutes, d.briefingMinutes),
+    summaryTime: hhmm(p.summaryTime, d.summaryTime),
+  };
+}
+
+function toSettings(r: Raw): AssistantSettings {
+  const consent = r.consent && typeof r.consent === "object" ? obj(r.consent) : null;
+  return {
+    consent: consent ? { version: num(consent.version), at: str(consent.at) } : null,
+    consentVersion: num(r.consentVersion) || CONSENT_VERSION,
+    prefs: toPrefs(r.prefs),
+    address: str(r.address),
+    openMatters: num(r.openMatters),
+  };
+}
+
+function toUsed(v: unknown): Used {
+  const u = obj(v);
+  return { used: num(u.used), limit: num(u.limit) };
+}
+
+function toUsage(r: Raw): MatterUsageMeter {
+  const today = obj(r.today);
+  return {
+    month: str(r.month),
+    resetsAt: str(r.resetsAt),
+    matters: toUsed(r.matters),
+    emails: toUsed(r.emails),
+    voiceMinutes: toUsed(r.voiceMinutes),
+    today: { drafts: toUsed(today.drafts), sends: toUsed(today.sends), capReached: today.capReached === true },
+  };
+}
+
+function toMailbox(r: Raw): MailboxStatus {
+  return { available: r.available === true, connected: r.connected === true, address: strOrNull(r.address) };
+}
+
+function toWatch(r: Raw): WatchList {
+  return {
+    available: r.available === true,
+    address: strOrNull(r.address),
+    items: (Array.isArray(r.items) ? r.items : [])
+      .map((x) => {
+        const w = obj(x);
+        return {
+          id: str(w.watchId),
+          fromName: strOrNull(w.fromName),
+          fromEmail: strOrNull(w.fromEmail),
+          subject: str(w.subject),
+          preview: str(w.preview),
+          receivedAt: str(w.receivedAt),
+          drafted: w.drafted === true,
+        };
+      })
+      .filter((w) => WATCH_ID.test(w.id)),
+  };
+}
+
+const WATCH_ID = /^[a-f0-9]{40}$/;
+
 function toPage(v: unknown): MatterPage | null {
   if (!v || typeof v !== "object") return null;
   const p = obj(v);
@@ -283,14 +449,25 @@ async function call(name: string, data: unknown): Promise<Raw> {
 }
 
 export const matters = {
-  settings: async (): Promise<AssistantSettings> => {
-    const r = await call("matterSettings", { action: "get" });
-    const consent = r.consent && typeof r.consent === "object" ? obj(r.consent) : null;
-    return { consent: consent ? { version: num(consent.version), at: str(consent.at) } : null, consentVersion: num(r.consentVersion) || CONSENT_VERSION };
-  },
+  settings: async (): Promise<AssistantSettings> => toSettings(await call("matterSettings", { action: "get" })),
   giveConsent: async (timeZone: string): Promise<void> => {
     await call("matterSettings", { action: "consent", version: CONSENT_VERSION, timeZone });
   },
+  /** applyToOpen: the follow-ups and the copy rule change on the running matters too. */
+  saveSettings: async (prefs: MatterPrefs, timeZone: string, applyToOpen: boolean): Promise<{ settings: AssistantSettings; applied: number }> => {
+    const r = await call("matterSettings", { action: "save", prefs, timeZone, ...(applyToOpen ? { applyToOpen: true } : {}) });
+    return { settings: toSettings(r), applied: num(r.applied) };
+  },
+  usage: async (): Promise<MatterUsageMeter> => toUsage(await call("matterUsage", {})),
+  mailbox: async (): Promise<MailboxStatus> => toMailbox(await call("matterMailbox", { action: "status" })),
+  disconnectMailbox: async (): Promise<MailboxStatus> => toMailbox(await call("matterMailbox", { action: "disconnect" })),
+  watchList: async (): Promise<WatchList> => toWatch(await call("matterWatch", { action: "list" })),
+  /** One model call: the draft that answers the forwarded email (asked again, the same draft). */
+  watchDraft: async (watchId: string, language: Lang, timeZone: string): Promise<{ list: WatchList; draft: MatterDraft | null }> => {
+    const r = await call("matterWatch", { action: "draft", watchId, language, timeZone });
+    return { list: toWatch(r), draft: r.draft && typeof r.draft === "object" ? toDraft(r.draft) : null };
+  },
+  watchDismiss: async (watchId: string): Promise<WatchList> => toWatch(await call("matterWatch", { action: "dismiss", watchId })),
   draft: async (text: string, language: Lang, timeZone: string) => toDraft(await call("matterDraft", { text: text.trim(), source: "text", language, timeZone })),
   revise: async (matterId: string, answer: string) => toDraft(await call("matterRevise", { matterId, answer: answer.trim() })),
   confirm: async (matterId: string, draftHash: string): Promise<ConfirmResult> => {

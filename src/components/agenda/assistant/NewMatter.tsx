@@ -19,12 +19,28 @@ const doneFor = (r: ConfirmResult): Done =>
  * 3. "Confirm and send" sends that draft's hash (matterConfirm). The server sends
  *    only that version, and only once: a second confirm (a double click, or the
  *    app at the same time) answers how the first one went.
+ * A7: a reply to a watched email starts at step 2 with the draft the server
+ * made from it (initialDraft); closing keeps that draft for later.
  */
-export function NewMatter({ lang, zone, initialText = "", onOpen, onClose }: { lang: Lang; zone: string; initialText?: string; onOpen: (matterId: string) => void; onClose: () => void }) {
+export function NewMatter({
+  lang,
+  zone,
+  initialText = "",
+  initialDraft = null,
+  onOpen,
+  onClose,
+}: {
+  lang: Lang;
+  zone: string;
+  initialText?: string;
+  initialDraft?: MatterDraft | null;
+  onOpen: (matterId: string) => void;
+  onClose: () => void;
+}) {
   const t = useAs();
   const [request, setRequest] = useState(initialText);
   const [answer, setAnswer] = useState("");
-  const [draft, setDraft] = useState<MatterDraft | null>(null);
+  const [draft, setDraft] = useState<MatterDraft | null>(initialDraft);
   const [done, setDone] = useState<Done | null>(null);
   const { busy, run } = useRunner<"prepare" | "answer" | "confirm" | "cancel">();
   const top = useRef<HTMLDivElement>(null);

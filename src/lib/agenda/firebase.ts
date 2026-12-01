@@ -5,6 +5,7 @@
  */
 
 import { getApp, getApps, initializeApp } from "firebase/app";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import {
   connectAuthEmulator,
   EmailAuthProvider,
@@ -40,10 +41,29 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
-import { EMULATOR_HOST, FIREBASE_CONFIG, FUNCTIONS_REGION } from "./config";
+import { APPCHECK_SITE_KEY, EMULATOR_HOST, FIREBASE_CONFIG, FUNCTIONS_REGION } from "./config";
 import type { User } from "./types";
 
 const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
+
+/*
+ * App Check, before anything calls the server, so the first call already
+ * carries a token. Only when the build has a site key (off by default). On
+ * localhost the SDK uses a debug token instead: it prints one in the console,
+ * to add once in Firebase console > App Check > Manage debug tokens. No debug
+ * token is ever built into the site.
+ */
+if (APPCHECK_SITE_KEY && !EMULATOR_HOST && typeof window !== "undefined") {
+  if (["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+    (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  }
+  try {
+    initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+  } catch {
+    // already set up (a second load of this module): the first one stays
+  }
+}
+
 const auth = getAuth(app);
 const functions = getFunctions(app, FUNCTIONS_REGION);
 
