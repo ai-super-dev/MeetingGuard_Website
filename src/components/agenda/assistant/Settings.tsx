@@ -19,6 +19,12 @@ import { UsageMeter } from "./Usage";
  * the running ones too when the owner asks (confirmed once more).
  * Connecting a mailbox stays in the app (Microsoft's sign-in returns to the
  * app); here it can be seen, used for new matters, and disconnected.
+ *
+ * Leaving with changes not saved: the page that shows these settings asks
+ * first, whichever way the owner leaves (its back arrow, the list of matters,
+ * the menu, the language, the browser's Back); this view only reports whether
+ * something is unsaved (onDirtyChange). Closing or reloading the tab gets the
+ * browser's own question.
  */
 
 const DAYS = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -90,16 +96,23 @@ function TimeField({ label, value, onChange, invalid }: { label: string; value: 
 
 export function SettingsView({
   settings,
+  openMatters,
   lang,
   zone,
   onBack,
   onSaved,
+  onDirtyChange,
 }: {
   settings: AssistantSettings;
+  /** The matters running right now (the live list), for "also change my running matters". */
+  openMatters: number;
   lang: Lang;
   zone: string;
+  /** The back arrow; the page asks first when something is not saved. */
   onBack: () => void;
   onSaved: (settings: AssistantSettings) => void;
+  /** Whether something is not saved yet, so the page can ask before the owner leaves. */
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const t = useAs();
   const toast = useToast();
@@ -107,15 +120,22 @@ export function SettingsView({
   const [saved, setSaved] = useState<MatterPrefs>(settings.prefs);
   const [prefs, setPrefs] = useState<MatterPrefs>(settings.prefs);
   const [applyToOpen, setApplyToOpen] = useState(false);
-  const [openMatters, setOpenMatters] = useState(settings.openMatters);
   const [busy, setBusy] = useState<"save" | "mailbox" | null>(null);
-  const [ask, setAsk] = useState<"apply" | "leave" | "disconnect" | null>(null);
+  const [ask, setAsk] = useState<"apply" | "disconnect" | null>(null);
   const [mailbox, setMailbox] = useState<MailboxStatus | null>(null);
   const [usage, setUsage] = useState<MatterUsageMeter | null>(null);
 
   const set = <K extends keyof MatterPrefs>(key: K, value: MatterPrefs[K]) => setPrefs((current) => ({ ...current, [key]: value }));
-  const dirty = !same(prefs, saved) || applyToOpen;
+  // "also change my running matters" only counts while matters are running (the last one may have ended meanwhile)
+  const apply = applyToOpen && openMatters > 0;
+  const dirty = !same(prefs, saved) || apply;
   const hoursBad = prefs.workStart >= prefs.workEnd;
+
+  // the page asks before leaving while something is not saved; gone with this view
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
   // the mailbox and the meter are conveniences: a failed read just leaves them out
   useEffect(() => {
@@ -133,25 +153,13 @@ export function SettingsView({
     };
   }, []);
 
-  // closing the tab or reloading with changes not saved asks first (the browser's own question)
-  useEffect(() => {
-    if (!dirty) return;
-    const stay = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", stay);
-    return () => window.removeEventListener("beforeunload", stay);
-  }, [dirty]);
-
   const doSave = async () => {
     setBusy("save");
     try {
-      const result = await matters.saveSettings(prefs, zone, applyToOpen && openMatters > 0);
+      const result = await matters.saveSettings(prefs, zone, apply);
       setSaved(result.settings.prefs);
       setPrefs(result.settings.prefs);
       setApplyToOpen(false);
-      setOpenMatters(result.settings.openMatters);
       onSaved(result.settings);
       toast(result.applied ? t.settings.applied(result.applied) : t.settings.saved);
     } catch (error) {
@@ -167,11 +175,9 @@ export function SettingsView({
       toast(t.settings.invalid, { tone: "error" });
       return;
     }
-    if (applyToOpen && openMatters > 0) setAsk("apply");
+    if (apply) setAsk("apply");
     else void doSave();
   };
-
-  const back = () => (dirty ? setAsk("leave") : onBack());
 
   const disconnect = async () => {
     setBusy("mailbox");
@@ -197,7 +203,7 @@ export function SettingsView({
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
-        <IconButton label={t.settings.back} onClick={back} disabled={busy !== null} className="mt-0.5">
+        <IconButton label={t.settings.back} onClick={onBack} disabled={busy !== null} className="mt-0.5">
           <ArrowLeft className="h-4 w-4" />
         </IconButton>
         <div className="min-w-0 flex-1">
@@ -336,7 +342,7 @@ export function SettingsView({
         />
         {openMatters > 0 ? (
           <div className="mt-5 rounded-xl border border-white/[0.08] p-3">
-            <Switch label={t.settings.applyOpen(openMatters)} checked={applyToOpen} onChange={setApplyToOpen} />
+            <Switch label={t.settings.applyOpen(openMatters)} checked={apply} onChange={setApplyToOpen} />
             <p className="mt-1 text-[0.78rem] text-white/50">{t.settings.applyOpenHint}</p>
           </div>
         ) : (
@@ -386,17 +392,6 @@ export function SettingsView({
           danger={false}
           busy={busy === "save"}
           onConfirm={() => void doSave()}
-          onClose={() => setAsk(null)}
-        />
-      )}
-      {ask === "leave" && (
-        <ConfirmDialog
-          title={t.settings.discardTitle}
-          message={t.settings.discardMessage}
-          confirm={t.settings.discardConfirm}
-          keep={t.settings.discardKeep}
-          busy={false}
-          onConfirm={onBack}
           onClose={() => setAsk(null)}
         />
       )}

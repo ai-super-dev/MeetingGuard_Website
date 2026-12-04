@@ -183,8 +183,10 @@ export function MatterList({
         <ul className={`divide-y divide-white/[0.06] ${size === 0 && paged ? "lg:max-h-[calc(100dvh-19rem)] lg:overflow-y-auto lg:overscroll-contain" : ""}`}>
           {rows.map((m) => {
             const active = m.id === selected;
-            const sub =
-              isRunning(m.status) && m.pendingApprovals > 0 ? t.list.waitingCount(m.pendingApprovals) : m.meeting && isRunning(m.status) ? t.list.meeting(formatWhen(m.meeting.start, lang, zone)) : t.status[m.status];
+            const waiting = isRunning(m.status) && m.pendingApprovals > 0;
+            // the booked meeting keeps its line also while something waits for the owner
+            const meeting = m.meeting && isRunning(m.status) ? t.list.meeting(formatWhen(m.meeting.start, lang, zone)) : null;
+            const sub = waiting ? t.list.waitingCount(m.pendingApprovals) : (meeting ?? t.status[m.status]);
             return (
               <li key={m.id}>
                 <button
@@ -196,10 +198,16 @@ export function MatterList({
                   <StatusIcon m={m} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[0.9rem] font-medium">{m.title || "-"}</span>
-                    <span className={`mt-0.5 flex items-center gap-1.5 truncate text-[0.76rem] ${m.pendingApprovals > 0 && isRunning(m.status) ? "text-warm" : "text-white/50"}`}>
-                      {m.meeting && isRunning(m.status) && !m.pendingApprovals && <CalendarCheck className="h-3 w-3 shrink-0" aria-hidden />}
+                    <span className={`mt-0.5 flex items-center gap-1.5 truncate text-[0.76rem] ${waiting ? "text-warm" : "text-white/50"}`}>
+                      {meeting && !waiting && <CalendarCheck className="h-3 w-3 shrink-0" aria-hidden />}
                       <span className="truncate">{sub}</span>
                     </span>
+                    {meeting && waiting && (
+                      <span className="mt-0.5 flex items-center gap-1.5 truncate text-[0.76rem] text-white/50">
+                        <CalendarCheck className="h-3 w-3 shrink-0" aria-hidden />
+                        <span className="truncate">{meeting}</span>
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>

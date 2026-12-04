@@ -44,8 +44,17 @@ function EmailItem({ email: e, bounced, lang, zone }: { email: MatterEmail; boun
   const out = e.direction === "outbound";
   const who = out ? e.from.name || t.thread.assistant : e.senderRole === "owner" ? t.thread.you : e.from.name || e.from.email;
   const notDelivered = out ? [...e.to, ...e.cc].filter((a) => bounced.includes(a.toLowerCase())) : [];
+  // "sending" is kept by the server only when it could not confirm the delivery: the label says that
   const state = t.thread.state[e.status];
-  const stateTone = e.status === "failed" ? "bg-accent/15 text-accent-soft" : e.status === "test" || e.status === "sending" ? "bg-warm/12 text-warm" : out ? "bg-[#1fa37a]/12 text-[#1fa37a]" : "bg-white/[0.06] text-white/60";
+  // the green is mixed with the theme's ink, so the small label is readable in light mode too
+  const stateTone =
+    e.status === "failed"
+      ? "bg-accent/15 text-accent-soft"
+      : e.status === "test" || e.status === "sending"
+        ? "bg-warm/12 text-warm"
+        : out
+          ? "bg-[#1fa37a]/12 text-[color:color-mix(in_srgb,#1fa37a_62%,var(--color-white))]"
+          : "bg-white/[0.06] text-white/60";
   return (
     <li className={`rounded-xl border p-3.5 ${out ? "border-[#4f8df9]/20 bg-[#4f8df9]/[0.04]" : "border-white/[0.08] bg-white/[0.02]"}`}>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">

@@ -6,9 +6,9 @@
  *
  * - Reading: the owner's matters and their emails come straight from Firestore
  *   (owner read only; the server writes them), live, so whatever happens in
- *   the app shows here at once. A matter's cards, proposed tasks, timeline and
- *   cost come from matterView, exactly as the app gets them, and are read
- *   again whenever the matter changes.
+ *   the app shows here at once. A matter's cards, proposed tasks and timeline
+ *   come from matterView, exactly as the app gets them, and are read again
+ *   whenever the matter changes.
  * - Every action calls the app's matter functions, so the server keeps every
  *   check: the tester list, the consent, the limits, and the hash of the exact
  *   draft the owner read. A card or draft decided in the app and on the web at
@@ -57,18 +57,20 @@ export type Card = {
   guardFlags: string[];
   createdAt: string;
   slot: Slot | null;
+  /** A time card without a clock time: the day the contact asked for ("YYYY-MM-DD", the matter's zone). */
+  day: string | null;
+  /** "failed" on a waiting email card: its last send failed and it is back to be sent again. */
+  sendOutcome: SendOutcome | null;
 };
 
 export type Proposal = { id: string; quote: string; title: string; due: { date: string; time: string | null } | null };
 export type TimelineEvent = { type: string; at: string; detail: string };
-export type MatterUsage = { modelCalls: number; emails: number; costUsd: number | null };
 
 export type MatterPage = {
   matter: { id: string; status: MatterStatus; title: string; pendingApprovals: number; meeting: Slot | null; contacts: string[] };
   approvals: Card[];
   proposals: Proposal[];
   events: TimelineEvent[];
-  usage: MatterUsage | null;
   /** The matter's own address: an email forwarded there joins the matter. */
   address: string | null;
   /** The first email did not go out: failed (try again with this hash) or unknown (never sent again). */
@@ -84,12 +86,15 @@ export type MatterDraft = {
   firstEmail: { from: string; to: string[]; cc: string[]; subject: string; text: string } | null;
   draftHash: string | null;
   letThemKnow: boolean;
+  /** "Watch a thread": the email the owner forwarded, which the first email answers (someone else's words). */
+  forwarded: { fromName: string | null; fromEmail: string | null; subject: string; text: string } | null;
 };
 
 export type SendOutcome = "sent" | "sending" | "failed" | "unknown";
 export type ConfirmResult = { outcome: SendOutcome; inactiveRecipient: boolean };
 export type DecideResult = { status: string; outcome: SendOutcome | null; matterStatus: MatterStatus };
-export type AskIntent = "status" | "pause" | "resume" | "cancel" | "change" | "new_matter" | "unclear" | "move_meeting" | "message" | "briefing";
+/** other: the words are not about the matters (the server answers with no text; the panel says so). */
+export type AskIntent = "status" | "pause" | "resume" | "cancel" | "change" | "new_matter" | "unclear" | "move_meeting" | "message" | "briefing" | "other";
 export type AskReply = { intent: AskIntent; matterId: string | null; title: string | null; answer: string };
 export type MessageResult = { id: string | null; question: string | null };
 export type MoveResult = { slot: Slot | null; free: boolean; moved: boolean; question: string | null };
@@ -210,10 +215,13 @@ export const REQUEST_CHARS = 2000;
 export const ANSWER_CHARS = 1000;
 /** The newest emails of a thread that are shown. */
 const THREAD_MAX = 150;
+/** How long a matter's page waits for its live record before it reads once by itself (offline: it then says so). */
+const FIRST_READ_MS = 10_000;
 
 const STATUSES: readonly MatterStatus[] = ["draft", "active", "paused", "done", "cancelled"];
 const OUTCOMES: readonly SendOutcome[] = ["sent", "sending", "failed", "unknown"];
-const INTENTS: readonly AskIntent[] = ["status", "pause", "resume", "cancel", "change", "new_matter", "unclear", "move_meeting", "message", "briefing"];
+const INTENTS: readonly AskIntent[] = ["status", "pause", "resume", "cancel", "change", "new_matter", "unclear", "move_meeting", "message", "briefing", "other"];
+const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 type Raw = Record<string, unknown>;
 const obj = (v: unknown): Raw => (v && typeof v === "object" && !Array.isArray(v) ? (v as Raw) : {});
@@ -276,7 +284,9 @@ export function toEmail(id: string, data: Raw): MatterEmail {
 function toDraft(v: unknown): MatterDraft {
   const d = obj(v);
   const first = d.firstEmail && typeof d.firstEmail === "object" ? obj(d.firstEmail) : null;
+  const forwarded = d.forwarded && typeof d.forwarded === "object" ? obj(d.forwarded) : null;
   return {
+    forwarded: forwarded ? { fromName: strOrNull(forwarded.fromName), fromEmail: strOrNull(forwarded.fromEmail), subject: str(forwarded.subject), text: str(forwarded.text) } : null,
     matterId: str(d.matterId),
     status: oneOf(d.status, STATUSES, "draft"),
     title: str(d.title),
@@ -370,7 +380,6 @@ function toPage(v: unknown): MatterPage | null {
   if (!v || typeof v !== "object") return null;
   const p = obj(v);
   const m = obj(p.matter);
-  const usage = p.usage && typeof p.usage === "object" ? obj(p.usage) : null;
   const first = p.firstSend && typeof p.firstSend === "object" ? obj(p.firstSend) : null;
   return {
     matter: {
@@ -395,6 +404,8 @@ function toPage(v: unknown): MatterPage | null {
         guardFlags: strings(c.guardFlags),
         createdAt: str(c.createdAt),
         slot: slotOf(c.slot),
+        day: typeof c.day === "string" && LOCAL_DAY.test(c.day) ? c.day : null,
+        sendOutcome: c.sendOutcome === null || c.sendOutcome === undefined ? null : oneOf(c.sendOutcome, OUTCOMES, "unknown"),
       };
     }),
     proposals: (Array.isArray(p.proposals) ? p.proposals : []).map((x) => {
@@ -406,7 +417,6 @@ function toPage(v: unknown): MatterPage | null {
       const e = obj(x);
       return { type: str(e.type), at: str(e.at), detail: str(e.detail) };
     }),
-    usage: usage ? { modelCalls: num(usage.modelCalls), emails: num(usage.emails), costUsd: typeof usage.costUsd === "number" ? usage.costUsd : null } : null,
     address: strOrNull(p.address),
     firstSend: first && (first.state === "failed" || first.state === "unknown") ? { state: first.state, draftHash: strOrNull(first.draftHash) } : null,
   };
@@ -414,12 +424,18 @@ function toPage(v: unknown): MatterPage | null {
 
 /* ---------- Errors ---------- */
 
-/** A failed matter call: the server's reason (and limit) when it gave one. */
+/**
+ * A failed matter call: the server's reason (and limit) when it gave one, and
+ * for a refusal (not_allowed) why it refused, when the server says so
+ * (the contract's MATTER_REFUSAL_WHYS: slot_busy, slot_passed, not_active,
+ * already_booked, first_email_not_sent, meeting_missing).
+ */
 export class MatterError extends Error {
   constructor(
     readonly reason: string | null,
     readonly limit: string | null,
     readonly code: string,
+    readonly why: string | null = null,
   ) {
     super(reason ?? code);
   }
@@ -429,8 +445,16 @@ function toMatterError(error: unknown): MatterError {
   if (error instanceof MatterError) return error;
   const e = obj(error);
   const details = obj(e.details);
-  return new MatterError(strOrNull(details.reason), strOrNull(details.limit), str(e.code, "unknown"));
+  return new MatterError(strOrNull(details.reason), strOrNull(details.limit), str(e.code, "unknown"), strOrNull(details.why));
 }
+
+/**
+ * Whether a failed decision means the card (or task) on screen is no longer
+ * what the server has: it was decided elsewhere, it expired, or the matter
+ * changed. The page then reads itself again, so a dead card does not stay.
+ */
+export const isStaleDecision = (error: unknown) =>
+  error instanceof MatterError && (error.reason === "invalid_request" || error.reason === "not_allowed" || error.reason === "stale_draft" || error.reason === "not_found");
 
 /* ---------- Calls (the app's matter functions) ---------- */
 
@@ -482,7 +506,8 @@ export const matters = {
     const r = await call("matterDecide", request);
     return { status: str(r.status), outcome: r.outcome === null || r.outcome === undefined ? null : oneOf(r.outcome, OUTCOMES, "unknown"), matterStatus: oneOf(r.matterStatus, STATUSES, "active") };
   },
-  setStatus: async (matterId: string, action: "pause" | "resume") => {
+  /** finish: the owner marks a running matter as done; nothing more is read or sent. */
+  setStatus: async (matterId: string, action: "pause" | "resume" | "finish") => {
     await call("matterSetStatus", { matterId, action });
   },
   change: async (matterId: string, text: string) => toDraft(await call("matterChange", { matterId, text: text.trim() })),
@@ -566,12 +591,19 @@ export function useMatterPage(uid: string | undefined, matterId: string): { page
     let stop: (() => void) | null = null;
     let gone = false;
     let last: string | null = null;
+    let heard = false;
+    // without a connection the live record never answers: the page then tries to read once
+    // itself, and says it could not (with "Try again") instead of loading for ever
+    const giveUp = setTimeout(() => {
+      if (!gone && !heard) void reload();
+    }, FIRST_READ_MS);
     void remote().then((r) => {
       if (gone) return;
       stop = r.listenMatter(
         uid,
         matterId,
         (data) => {
+          heard = true;
           if (!data) {
             seq.current++;
             setPage({ state: "missing" });
@@ -583,11 +615,15 @@ export function useMatterPage(uid: string | undefined, matterId: string): { page
           last = key;
           void reload();
         },
-        () => void reload(),
+        () => {
+          heard = true;
+          void reload();
+        },
       );
     });
     return () => {
       gone = true;
+      clearTimeout(giveUp);
       stop?.();
     };
   }, [uid, matterId, reload]);
@@ -635,11 +671,20 @@ export function formatWhen(iso: string, lang: Lang, timeZone: string) {
   }
 }
 
-/** "$0.0042" (a matter costs fractions of a cent per step). */
-export const formatCost = (usd: number) => `$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;
+/**
+ * A card's day ("2026-12-07", already a date in the matter's zone) as
+ * "Mon, Dec 7": read at noon UTC and shown in UTC, so it never shifts.
+ */
+export function formatDay(day: string, lang: Lang) {
+  const date = new Date(`${day}T12:00:00Z`);
+  if (!Number.isFinite(date.getTime())) return day;
+  return new Intl.DateTimeFormat(lang === "es" ? "es-ES" : "en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(date);
+}
 
 /** time_proposal reasons whose approval books the time (the server's BOOKABLE_ON_APPROVE). */
 export const BOOKABLE = new Set<string | null>(["ask_before_booking", "unverified_sender", "outside_windows", "after_end", "owner_confirmed", null]);
+/** time_proposal reasons whose approval moves the booked meeting to the card's time. */
+export const MOVABLE = new Set<string | null>(["booked_change"]);
 /** reply_draft cards the owner asked for (write to them, the meeting moved). */
 export const OWNER_EMAIL_REASONS = new Set<string | null>(["owner_message", "meeting_moved"]);
 /** Information cards about a contact's email that got no reply. */
@@ -648,6 +693,24 @@ export const NO_REPLY_KINDS = new Set<string>(["new_person", "outside_mandate", 
 const READABLE_DETAIL = new Set(["email_sent", "email_received", "email_bounced", "meeting_booked", "meeting_moved", "reply_sent", "follow_up_sent", "email_unconfirmed"]);
 
 export const timelineDetail = (e: TimelineEvent) => (READABLE_DETAIL.has(e.type) && e.detail.trim() ? e.detail.trim() : null);
+
+/** What a read reply meant (the server's read outcome), so the line says the result, not only "Reply read". */
+const REPLY_RESULTS = new Set(["picks_time", "asks_for_times", "nothing_to_do", "answer_within_mandate", "goal_reached", "asks_to_stop"]);
+/** Read outcomes that end on a card for the owner. */
+const REPLY_NEEDS_YOU = new Set(["outside_mandate", "unclear", "unparsed"]);
+/** Why a reply was kept without acting on it. */
+const NOT_ACTED_REASONS = new Set(["owner", "auto_reply", "not_active"]);
+
+/** The timeline line of an event (the app's matterFormat timelineKey). */
+export function timelineLabel(e: TimelineEvent, texts: { type: Record<string, string>; reply: Record<string, string>; notActed: Record<string, string> }): string {
+  if (e.type === "email_failed" && e.detail === "mailbox") return texts.type.email_failed_mailbox;
+  if (e.type === "reply_read") {
+    if (REPLY_RESULTS.has(e.detail)) return texts.reply[e.detail];
+    if (REPLY_NEEDS_YOU.has(e.detail)) return texts.reply.needs_you;
+  }
+  if (e.type === "reply_not_acted_on" && NOT_ACTED_REASONS.has(e.detail)) return texts.notActed[e.detail];
+  return texts.type[e.type] ?? texts.type.other;
+}
 
 export const isRunning = (status: MatterStatus) => status === "active" || status === "paused";
 export const isActionIntent = (intent: AskIntent) => ["pause", "resume", "cancel", "change", "new_matter", "move_meeting", "message"].includes(intent);

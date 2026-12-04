@@ -26,7 +26,8 @@ export function useErrorText() {
       const reason = e?.reason ?? null;
       if (reason === "rate_limited" && e?.limit && t.errors.limit[e.limit]) return t.errors.limit[e.limit];
       if (reason === "stale_draft") return t.errors.stale;
-      if (reason === "not_allowed") return t.errors.notAllowed;
+      // a refusal says why when the server knows (the time passed, the matter is paused, ...)
+      if (reason === "not_allowed") return (e?.why && t.errors.why[e.why]) || t.errors.notAllowed;
       if (reason === "consent_required") {
         for (const listener of [...consentListeners]) listener();
         return t.errors.consent;
@@ -34,8 +35,13 @@ export function useErrorText() {
       if (reason === "not_configured") return t.errors.unavailable;
       if (reason === "not_found") return t.errors.notFound;
       const code = e?.code ?? "";
+      // not signed in any more, or an account whose email is not verified yet
+      if (reason === "unauthenticated" || code === "functions/unauthenticated") return t.errors.signIn;
+      // the connection text only when the browser really is offline
+      if (typeof navigator !== "undefined" && !navigator.onLine) return t.errors.network;
       if (code === "functions/deadline-exceeded") return t.errors.timeout;
-      if (code === "functions/unavailable" || code === "functions/internal" || (typeof navigator !== "undefined" && !navigator.onLine)) return t.errors.network;
+      // the server could not reach the AI or the email service (it answers "unavailable")
+      if (reason === "upstream_error" || code === "functions/unavailable" || code === "functions/internal") return t.errors.busy;
       return t.errors.generic;
     },
     [t],
@@ -163,7 +169,8 @@ export function LineBox({ label, value, onChange, placeholder, max, disabled, on
 /** An email exactly as it goes out (or came in): its header lines, then the whole text. */
 export function EmailView({ from, to, cc, subject, text }: { from?: string; to: string[]; cc: string[]; subject: string; text: string }) {
   const t = useAs();
-  const line = "text-[0.8rem] text-white/55";
+  // a long address has no space to break at: it wraps anywhere, so it never leaves its box on a phone
+  const line = "text-[0.8rem] [overflow-wrap:anywhere] text-white/55";
   return (
     <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3.5">
       {from !== undefined && (
@@ -179,7 +186,7 @@ export function EmailView({ from, to, cc, subject, text }: { from?: string; to: 
           {t.email.cc}: {cc.join(", ")}
         </p>
       )}
-      <p className="mt-2 text-[0.9rem] font-medium">
+      <p className="mt-2 text-[0.9rem] font-medium [overflow-wrap:anywhere]">
         {t.email.subject}: {subject}
       </p>
       <p className="mt-2 text-[0.9rem] leading-relaxed break-words whitespace-pre-wrap text-white/85">{text}</p>

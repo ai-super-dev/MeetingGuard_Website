@@ -12,6 +12,9 @@ type Done = { kind: "sent" } | { kind: "sending" } | { kind: "not_sent" } | { ki
 const doneFor = (r: ConfirmResult): Done =>
   r.outcome === "sent" ? { kind: "sent" } : r.outcome === "sending" ? { kind: "sending" } : r.outcome === "failed" ? { kind: "not_sent" } : { kind: "unknown", inactiveRecipient: r.inactiveRecipient };
 
+/** Who wrote a forwarded email: "Name <address>", or whichever of the two the forward names. */
+const forwardedFrom = (f: NonNullable<MatterDraft["forwarded"]>) => (f.fromName && f.fromEmail ? `${f.fromName} <${f.fromEmail}>` : (f.fromName ?? f.fromEmail ?? ""));
+
 /**
  * Hand over a new matter by typing (A6), the same steps as in the app:
  * 1. matterDraft with the owner's words; the assistant asks what it needs (matterRevise).
@@ -159,6 +162,21 @@ export function NewMatter({
   return (
     <div ref={top} className="space-y-4">
       <Panel title={draft.title} extra={close}>
+        {/* "Watch a thread": the email this draft answers, so the owner sees what is answered before confirming */}
+        {draft.forwarded && (
+          <div className="mb-4">
+            <h3 className="mb-2 text-[0.95rem] font-semibold">{t.watch.theirEmail}</h3>
+            <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3.5">
+              <p className="text-[0.8rem] [overflow-wrap:anywhere] text-white/55">
+                {t.email.from}: {forwardedFrom(draft.forwarded) || t.watch.unknownSender}
+              </p>
+              <p className="mt-2 text-[0.9rem] font-medium [overflow-wrap:anywhere]">
+                {t.email.subject}: {draft.forwarded.subject || t.watch.noSubject}
+              </p>
+              <p className="mt-2 max-h-72 overflow-y-auto text-[0.88rem] leading-relaxed break-words whitespace-pre-wrap text-white/80">{draft.forwarded.text}</p>
+            </div>
+          </div>
+        )}
         {draft.questions.length > 0 && (
           <div>
             <h3 className="text-[0.95rem] font-semibold">{t.questions.title}</h3>

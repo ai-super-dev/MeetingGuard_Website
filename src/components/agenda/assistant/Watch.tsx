@@ -13,11 +13,14 @@ import { ConfirmDialog, Panel } from "./shared";
  * it waits here. Opening one drafts a reply as a new matter (one model call);
  * the owner reads it back and confirms it as any matter, so nothing is sent
  * before that. Removing one sends nothing.
- * Shown when the owner can watch threads (a mailbox is connected) or when
- * emails still wait from before.
+ * Shown when the owner can watch threads (a mailbox is connected and new
+ * matters send from it), when emails still wait from before, or when the
+ * mailbox is connected but sending from it is switched off (the panel then
+ * says so, and where to switch it on).
  */
 export function WatchPanel({
   watch,
+  sendingOff = false,
   lang,
   zone,
   busy,
@@ -25,6 +28,8 @@ export function WatchPanel({
   onDismiss,
 }: {
   watch: WatchList;
+  /** The mailbox is connected, but "New matters send from my mailbox" is off (so watching is off too). */
+  sendingOff?: boolean;
   lang: Lang;
   zone: string;
   /** The email being opened or removed (every row waits meanwhile). */
@@ -71,7 +76,7 @@ export function WatchPanel({
           </div>
         </>
       ) : (
-        <p className="text-[0.84rem] leading-relaxed text-white/60">{t.watch.notAvailable}</p>
+        <p className="text-[0.84rem] leading-relaxed text-white/60">{sendingOff ? t.watch.sendingOff : t.watch.notAvailable}</p>
       )}
       {watch.items.length > 0 && (
         <ul className="mt-3 divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08]">

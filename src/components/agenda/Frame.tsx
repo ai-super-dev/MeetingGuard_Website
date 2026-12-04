@@ -286,18 +286,19 @@ export function AgendaFrame({ title, children, actions }: { title: string; child
         aria-label={a.nav.main}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-bar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
+        {/* six tabs (with the assistant) are about 53px each on a 320px phone: smaller labels there, and a label never leaves its own tab */}
         <ul className={`grid ${NAV.length > 5 ? "grid-cols-6" : "grid-cols-5"}`}>
           {NAV.map(({ key, path: to, Icon }) => {
             const active = path === to;
             return (
-              <li key={key}>
+              <li key={key} className="min-w-0">
                 <Link
                   href={href(to)}
                   aria-current={active ? "page" : undefined}
-                  className={`flex h-16 flex-col items-center justify-center gap-1 text-[0.72rem] ${active ? "text-white" : "text-white/50"}`}
+                  className={`flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 ${NAV.length > 5 ? "text-[0.66rem] tracking-[-0.01em] max-[359px]:text-[0.6rem]" : "text-[0.72rem]"} ${active ? "text-white" : "text-white/50"}`}
                 >
-                  <Icon className="h-5 w-5" aria-hidden />
-                  {a.nav[key]}
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                  <span className="block max-w-full truncate">{a.nav[key]}</span>
                 </Link>
               </li>
             );
