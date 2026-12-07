@@ -716,20 +716,47 @@ export const isRunning = (status: MatterStatus) => status === "active" || status
 export const isActionIntent = (intent: AskIntent) => ["pause", "resume", "cancel", "change", "new_matter", "move_meeting", "message"].includes(intent);
 
 /**
+ * Client feedback of December 7: what an email program adds under the text,
+ * which is not part of the message: an antivirus stamp (Avast or AVG, with its
+ * links) or a "Sent from my iPhone" line. The same rules as the app's chat
+ * (matterStatus.ts chatText).
+ */
+const FOOTER_START = [/avast\.com|avg\.com|\[image: (Avast|AVG)\b/i, /^(Virus-free|Libre de virus|Sin virus)\b/i, /checked for viruses|(comprobado|analizado|revisado) en busca de virus/i];
+const SENT_FROM = /^(Sent from|Enviado desde|Get Outlook for|Obtener Outlook para|Descargar Outlook para)\b/i;
+const SENT_FROM_WHAT = /iPhone|iPad|Android|Galaxy|Samsung|Huawei|Xiaomi|BlackBerry|m[oó]vil|celular|smartphone|mobile|tel[eé]fono|Outlook|Mail|Correo|Yahoo|Gmail/i;
+/** A mail program's hidden anchor that shows as text, like Avast's <#DAB4FAD8-2DD7-40BB-...>. */
+const ANCHOR = /<#[0-9A-F-]{6,}>/gi;
+
+function isFooterStart(line: string): boolean {
+  if (FOOTER_START.some((pattern) => pattern.test(line))) return true;
+  return line.length <= 60 && SENT_FROM.test(line) && SENT_FROM_WHAT.test(line);
+}
+
+/** The text without an email program's footer (kept whole when nothing is left above it). */
+export function withoutMailFooter(text: string): string {
+  const lines = text.replace(ANCHOR, "").split(/\r?\n/);
+  const end = lines.findIndex((line, i) => i > 0 && lines.slice(0, i).some((l) => l.trim()) && isFooterStart(line.trim()));
+  return (end < 0 ? lines : lines.slice(0, end)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/**
  * Splits an email into what was written and the older quoted text below it
  * ("On Mon ... wrote:", "-----Original Message-----", "> ..." lines), which
- * the thread shows folded.
+ * the thread shows folded. An email program's footer is left out of what was
+ * written (withoutMailFooter).
  */
 export function splitQuoted(text: string): { body: string; quoted: string } {
   const lines = text.split(/\r?\n/);
+  const isHeader = (l: string) => /^-{2,}\s*(original message|mensaje original|forwarded message|mensaje reenviado)\s*-{2,}$/i.test(l) || /^(on|el)\s.{4,200}\s(wrote|escribi[oó]):$/i.test(l);
   const start = lines.findIndex((line, i) => {
     const l = line.trim();
-    if (/^-{2,}\s*(original message|mensaje original|forwarded message|mensaje reenviado)\s*-{2,}$/i.test(l)) return true;
-    if (/^(on|el)\s.{4,200}\s(wrote|escribi[oó]):$/i.test(l)) return true;
+    if (isHeader(l)) return true;
+    // "On Fri, Dec 4, 2026 at 1:18 PM Francisco <" with "francisco@example.com> wrote:" on the next line
+    if (/^(on|el)\s/i.test(l) && isHeader(`${l} ${(lines[i + 1] ?? "").trim()}`)) return true;
     // an Outlook header block: "From: ..." followed by "Sent:" or "Date:" (or the Spanish ones)
     if (/^(from|de):\s/i.test(l) && /^(sent|date|enviado|fecha):\s/i.test((lines[i + 1] ?? "").trim())) return i > 0;
     return l.startsWith(">") && lines.slice(i).every((x) => !x.trim() || x.trim().startsWith(">"));
   });
-  if (start <= 0) return { body: text.trim(), quoted: "" };
-  return { body: lines.slice(0, start).join("\n").trim(), quoted: lines.slice(start).join("\n").trim() };
+  if (start <= 0) return { body: withoutMailFooter(text), quoted: "" };
+  return { body: withoutMailFooter(lines.slice(0, start).join("\n")), quoted: lines.slice(start).join("\n").trim() };
 }

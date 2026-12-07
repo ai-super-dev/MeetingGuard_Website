@@ -42,7 +42,9 @@ function EmailItem({ email: e, bounced, lang, zone }: { email: MatterEmail; boun
   const [open, setOpen] = useState(false);
   const { body, quoted } = splitQuoted(e.text);
   const out = e.direction === "outbound";
-  const who = out ? e.from.name || t.thread.assistant : e.senderRole === "owner" ? t.thread.you : e.from.name || e.from.email;
+  // client feedback of December 7: an email from the owner's own address says it came by email
+  const fromOwner = !out && e.senderRole === "owner";
+  const who = out ? e.from.name || t.thread.assistant : fromOwner ? t.thread.youByEmail : e.from.name || e.from.email;
   const notDelivered = out ? [...e.to, ...e.cc].filter((a) => bounced.includes(a.toLowerCase())) : [];
   // "sending" is kept by the server only when it could not confirm the delivery: the label says that
   const state = t.thread.state[e.status];
@@ -82,6 +84,7 @@ function EmailItem({ email: e, bounced, lang, zone }: { email: MatterEmail; boun
           {t.thread.forwarded}
         </p>
       )}
+      {fromOwner && <p className="mt-1.5 text-[0.78rem] text-white/55">{t.thread.ownerEmail}</p>}
       {e.autoReply && <p className="mt-1.5 text-[0.78rem] text-white/55">{t.thread.autoReply}</p>}
       {notDelivered.map((a) => (
         <p key={a} className="mt-1.5 text-[0.78rem] font-medium text-accent-soft">
