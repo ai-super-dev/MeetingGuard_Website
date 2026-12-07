@@ -117,6 +117,18 @@ export const agendaEn = {
   offline: "You're offline. Changes can't be saved until the connection is back.",
   loading: "Loading your agenda",
 
+  desktop: {
+    install: "Install the app",
+    installHint: "Your agenda in its own window, with its own icon.",
+    safariTitle: "Add Meeting Guard AI to your Dock",
+    safariLead: "Safari adds the agenda to your Dock as an app, with its own window.",
+    safariStep1: "In the menu bar, choose File.",
+    safariStep2: "Choose Add to Dock, then Add.",
+    safariStep3: "Open Meeting Guard AI from the Dock. You stay signed in.",
+    update: "A new version of Meeting Guard AI is ready.",
+    updateNow: "Update",
+  },
+
   toolbar: {
     today: "Today",
     prev: "Previous",
@@ -791,6 +803,18 @@ export const agendaEs: AgendaDict = {
   },
   offline: "No tienes conexión. Los cambios no se pueden guardar hasta que vuelva.",
   loading: "Cargando tu agenda",
+
+  desktop: {
+    install: "Instalar la app",
+    installHint: "Tu agenda en su propia ventana, con su propio icono.",
+    safariTitle: "Añade Meeting Guard AI a tu Dock",
+    safariLead: "Safari añade la agenda a tu Dock como una app, con su propia ventana.",
+    safariStep1: "En la barra de menús, elige Archivo.",
+    safariStep2: "Elige Añadir al Dock y después Añadir.",
+    safariStep3: "Abre Meeting Guard AI desde el Dock. Tu sesión sigue iniciada.",
+    update: "Hay una nueva versión de Meeting Guard AI lista.",
+    updateNow: "Actualizar",
+  },
 
   toolbar: {
     today: "Hoy",

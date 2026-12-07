@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07070a">
+<title>Meeting Guard AI</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; align-items: center; justify-content: center; padding: 24px 16px;
+    background: radial-gradient(60% 50% at 50% 0%, rgba(79, 141, 249, 0.16), transparent), #07070a;
+    color: #f4f4f6; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { width: 100%; max-width: 380px; text-align: center; }
+  img { width: 72px; height: 72px; }
+  h1 { margin: 20px 0 8px; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.015em; }
+  p { margin: 0 auto; color: rgba(244, 244, 246, 0.62); font-size: 0.92rem; line-height: 1.55; }
+  button {
+    margin-top: 24px; height: 44px; padding: 0 22px; border: 0; border-radius: 10px; cursor: pointer;
+    background: #f4f4f6; color: #07070a; font: inherit; font-size: 0.9rem; font-weight: 600;
+  }
+  button:hover { background: #ffffff; }
+  .wait { margin-top: 14px; font-size: 0.8rem; color: rgba(244, 244, 246, 0.42); }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/desktop-192.png" alt="">
+  <h1 id="title">You're offline</h1>
+  <p id="lead">Meeting Guard AI needs a connection to show your agenda. It opens again as soon as you're back online.</p>
+  <button type="button" id="retry">Try again</button>
+  <p class="wait" id="wait">Waiting for the connection</p>
+</main>
+<script>
+  (function () {
+    // the address is still the page that was asked for: /es/... is Spanish
+    if (/^\/es(\/|$)/.test(location.pathname)) {
+      document.documentElement.lang = "es";
+      document.getElementById("title").textContent = "No tienes conexión";
+      document.getElementById("lead").textContent = "Meeting Guard AI necesita conexión para mostrar tu agenda. Se abre de nuevo en cuanto vuelvas a estar en línea.";
+      document.getElementById("retry").textContent = "Reintentar";
+      document.getElementById("wait").textContent = "Esperando la conexión";
+    }
+    var reload = function () { location.reload(); };
+    document.getElementById("retry").addEventListener("click", reload);
+    window.addEventListener("online", reload);
+  })();
+</script>
+</body>
+</html>

@@ -10,7 +10,7 @@ const port = Number(process.argv[2] ?? 3000);
 const types = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".svg": "image/svg+xml",
-  ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".woff2": "font/woff2", ".vtt": "text/vtt", ".mp4": "video/mp4",
+  ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".woff2": "font/woff2", ".vtt": "text/vtt", ".mp4": "video/mp4", ".webmanifest": "application/manifest+json",
 };
 const isFile = (p) => stat(p).then((s) => s.isFile()).catch(() => false);
 

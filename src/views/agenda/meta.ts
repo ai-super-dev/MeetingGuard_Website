@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MANIFEST_PATH } from "@/lib/agenda/desktop";
 import { agendaEn, agendaEs } from "@/lib/agenda/i18n";
 import type { Lang } from "@/lib/routes";
 import { siteConfig } from "@/lib/site";
@@ -14,6 +15,8 @@ export function agendaBaseMetadata(lang: Lang): Metadata {
     description: a.meta.description,
     applicationName: siteConfig.name,
     robots: { index: false, follow: false },
+    // the desktop app (installed from Chrome or Edge, or added to the Dock from Safari)
+    manifest: MANIFEST_PATH[lang],
   };
 }
 

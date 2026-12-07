@@ -15,6 +15,7 @@ import { effectivePlan } from "@/lib/agenda/plans";
 import { leaveRefused, useAgenda, type RefusedAccount } from "@/lib/agenda/store";
 import { useHref } from "@/lib/language";
 import { splitPath } from "@/lib/routes";
+import { InstallAppButton, UpdateBanner } from "./DesktopApp";
 import { AlertsBar } from "./MeetingAlerts";
 import { Button, Dialog, Spinner } from "./ui";
 
@@ -232,6 +233,7 @@ export function AgendaFrame({ title, children, actions }: { title: string; child
           </ul>
         </nav>
         <div className="mt-auto px-1">
+          <InstallAppButton />
           <Link href={href("/app/account")} className="flex items-center gap-3 rounded-xl border border-white/[0.07] p-3 hover:border-white/15">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.08] text-[0.85rem] font-semibold">
               {s.user.name.charAt(0).toUpperCase()}
@@ -274,6 +276,7 @@ export function AgendaFrame({ title, children, actions }: { title: string; child
       </header>
       {!LIVE && <DemoBanner />}
       <OfflineBanner />
+      <UpdateBanner />
       {s.loadFailed && <LoadFailedBanner />}
       {!s.blocked && <AlertsBar />}
 

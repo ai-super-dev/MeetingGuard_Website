@@ -6,6 +6,7 @@ import { ThemeRestore } from "@/components/layout/ThemeToggle";
 import { LangProvider } from "@/lib/language";
 import type { Lang } from "@/lib/routes";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { DesktopAppSetup, INSTALL_CAPTURE_SCRIPT } from "./DesktopApp";
 import { AgendaAlerts } from "./MeetingAlerts";
 import { ToastProvider } from "./ui";
 
@@ -26,12 +27,15 @@ export function AgendaDocument({ lang, children }: { lang: Lang; children: React
     <html lang={lang} data-theme="dark" className={`${inter.variable} ${mono.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh overflow-x-clip">
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* the desktop app: Chrome can offer the install before the app's scripts run */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
         <ThemeRestore />
         <LangProvider lang={lang}>
           <ToastProvider>
             <SkipLink />
             {children}
             <AgendaAlerts />
+            <DesktopAppSetup />
           </ToastProvider>
         </LangProvider>
       </body>
