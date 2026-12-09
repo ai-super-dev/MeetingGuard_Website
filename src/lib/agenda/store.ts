@@ -516,6 +516,8 @@ export function takeDeletedNotice() {
 export async function signOut() {
   if (!LIVE) return setDemo({ user: null });
   const r = await loadRemote();
+  // no desktop notification may reach this computer for the account that leaves (S8); at most 4 s
+  await Promise.race([import("./webPush").then((w) => w.forgetWebPush()).catch(() => undefined), new Promise((done) => setTimeout(done, 4000))]);
   await r.signOut();
 }
 

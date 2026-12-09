@@ -6,6 +6,7 @@ import { ThemeRestore } from "@/components/layout/ThemeToggle";
 import { LangProvider } from "@/lib/language";
 import type { Lang } from "@/lib/routes";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { ComputerNotifications } from "./ComputerNotifications";
 import { DesktopAppSetup, INSTALL_CAPTURE_SCRIPT } from "./DesktopApp";
 import { AgendaAlerts } from "./MeetingAlerts";
 import { ToastProvider } from "./ui";
@@ -35,6 +36,7 @@ export function AgendaDocument({ lang, children }: { lang: Lang; children: React
             <SkipLink />
             {children}
             <AgendaAlerts />
+            <ComputerNotifications />
             <DesktopAppSetup />
           </ToastProvider>
         </LangProvider>

@@ -17,6 +17,7 @@ STATIC = [
     ("privacy-policy", "LegalDocPage", "LegalDocPage", "legalMetadata", 'doc="privacy"'),
     ("terms-of-service", "LegalDocPage", "LegalDocPage", "legalMetadata", 'doc="terms"'),
     ("delete-account", "LegalDocPage", "LegalDocPage", "legalMetadata", 'doc="deleteAccount"'),
+    ("desktop-app", "DesktopAppPage", "DesktopAppPage", "desktopAppMetadata", ""),
 ]
 
 # (route folder, view module, component, metadata fn, params function source, slug type)

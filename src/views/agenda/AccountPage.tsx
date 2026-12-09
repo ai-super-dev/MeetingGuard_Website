@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, Bell, CalendarDays, Check, ChevronRight, CirclePlus, ExternalLink, Globe, ListChecks, LogOut, Mail, MailCheck, MailWarning, MessageCircle, Smartphone } from "lucide-react";
+import { ComputerNotificationsSetting } from "@/components/agenda/ComputerNotifications";
 import { AgendaFrame } from "@/components/agenda/Frame";
 import { ChoiceChips, Helper, Subheading, Switch, ToggleChip } from "@/components/agenda/form";
 import { Button, Dialog, Field, inputClass, useToast } from "@/components/agenda/ui";
@@ -114,6 +115,7 @@ function Account() {
             <ChevronRight className="h-4 w-4 shrink-0 text-white/50" aria-hidden />
           </button>
         </Panel>
+        <ComputerNotificationsSetting />
       </Section>
 
       <Section title={a.account.timeFormat}>

@@ -47,8 +47,9 @@ export function desktopManifest(lang: Lang) {
       { src: "/icons/desktop-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icons/desktop-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    // right-click on the app's icon (Windows taskbar, Mac Dock)
+    // right-click on the app's icon (Windows taskbar, Mac Dock); the dashboard opens the form for ?new=meeting
     shortcuts: [
+      shortcut(a.toolbar.newMeeting, "/?new=meeting"),
       shortcut(a.nav.agenda, "/meetings/"),
       shortcut(a.nav.calendar, "/calendar/"),
       shortcut(a.nav.tasks, "/tasks/"),

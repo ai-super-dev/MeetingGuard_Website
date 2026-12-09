@@ -137,6 +137,15 @@ export const agendaEn = {
     safariStep3: "Open Meeting Guard AI from the Dock. You stay signed in.",
     update: "A new version of Meeting Guard AI is ready.",
     updateNow: "Update",
+    notifyTitle: "Notifications on this computer",
+    notifyOn: (requests: boolean, closed: boolean) =>
+      `${requests ? "Meeting alerts and requests that need you appear" : "Meeting alerts appear"} as notifications on this computer${closed ? ", also when Meeting Guard AI is closed." : " while Meeting Guard AI is open."}`,
+    notifyOff: "Off on this computer. Your phone keeps its own alerts.",
+    notifyAsk: "Turn this on and allow notifications when your browser asks.",
+    notifyBlocked: "Your browser blocks notifications for Meeting Guard AI. Allow them in the site settings (the icon next to the address), then come back here.",
+    notifyUnsupported: "This browser cannot show notifications.",
+    requestHeading: "Requests",
+    requestNeedsYou: (title: string) => `${title}: your answer is needed.`,
   },
 
   toolbar: {
@@ -861,6 +870,15 @@ export const agendaEs: AgendaDict = {
     safariStep3: "Abre Meeting Guard AI desde el Dock. Tu sesión sigue iniciada.",
     update: "Hay una nueva versión de Meeting Guard AI lista.",
     updateNow: "Actualizar",
+    notifyTitle: "Notificaciones en este ordenador",
+    notifyOn: (requests: boolean, closed: boolean) =>
+      `${requests ? "Las alertas de reuniones y los encargos que te necesitan aparecen" : "Las alertas de reuniones aparecen"} como notificaciones en este ordenador${closed ? ", también cuando Meeting Guard AI está cerrado." : " mientras Meeting Guard AI está abierto."}`,
+    notifyOff: "Desactivadas en este ordenador. Tu teléfono mantiene sus propias alertas.",
+    notifyAsk: "Actívalas y permite las notificaciones cuando el navegador te lo pregunte.",
+    notifyBlocked: "Tu navegador bloquea las notificaciones de Meeting Guard AI. Permítelas en los ajustes del sitio (el icono junto a la dirección) y vuelve aquí.",
+    notifyUnsupported: "Este navegador no puede mostrar notificaciones.",
+    requestHeading: "Encargos",
+    requestNeedsYou: (title: string) => `${title}: necesita tu respuesta.`,
   },
 
   toolbar: {

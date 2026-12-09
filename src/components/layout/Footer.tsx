@@ -78,10 +78,11 @@ export function Footer() {
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <nav aria-label={t.footer.nav}>
-              <ul className="flex items-center gap-5">
+              <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 {[
                   { label: p.privacy, href: href("/privacy-policy") },
                   { label: p.terms, href: href("/terms-of-service") },
+                  { label: p.desktop, href: href("/desktop-app") },
                 ].map((l) => (
                   <li key={l.href}>
                     <Link href={l.href} className="text-white/65 transition-colors hover:text-white">

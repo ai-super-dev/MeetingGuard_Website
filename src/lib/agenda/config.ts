@@ -44,5 +44,12 @@ export const MATTERS_ENABLED = process.env.NEXT_PUBLIC_MATTERS_ENABLED === "1";
  */
 export const APPCHECK_SITE_KEY = process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY ?? "";
 
+/**
+ * Desktop notifications with the app window closed (S8): the server's public
+ * web push key (VAPID, base64url). Empty (the default): this browser is never
+ * registered for pushes; the open window still shows its own notifications.
+ */
+export const WEB_PUSH_KEY = process.env.NEXT_PUBLIC_WEB_PUSH_KEY ?? "";
+
 /** For testing against the local Firebase emulators. */
 export const EMULATOR_HOST = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR_HOST ?? "";

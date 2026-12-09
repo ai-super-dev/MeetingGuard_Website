@@ -243,6 +243,11 @@ export async function callMatter(name: string, data: unknown, timeoutMs: number)
   return (await httpsCallable<unknown, unknown>(functions, name, { timeout: timeoutMs })(data)).data;
 }
 
+/** Any other of the app's server functions (for example the desktop notification addresses, S8). */
+export async function callFunction(name: string, data: unknown, timeoutMs: number): Promise<unknown> {
+  return (await httpsCallable<unknown, unknown>(functions, name, { timeout: timeoutMs })(data)).data;
+}
+
 type Docs = { id: string; data: Raw }[];
 
 /** The owner's matters (read only: the server writes them), live. */

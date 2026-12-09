@@ -45,6 +45,7 @@ export const en = {
   pages: {
     privacy: "Privacy policy",
     terms: "Terms of service",
+    desktop: "Desktop app",
   },
 
   badges: {
@@ -438,6 +439,7 @@ export const en = {
     body: "Sign in with the same account as the app and your meetings and tasks are already there. Use it in your browser, or install it as a desktop app on Windows and Mac.",
     points: ["Meetings, calendar and tasks on a larger screen", "Changes reach your phone by themselves", "Installs from Chrome or Edge, or with Add to Dock in Safari"],
     open: "Open the web agenda",
+    install: "How to install the desktop app",
     note: "You create your account in the phone app.",
     window: {
       title: "Meeting Guard AI",
@@ -538,6 +540,7 @@ export const es: Dict = {
   pages: {
     privacy: "Política de privacidad",
     terms: "Términos del servicio",
+    desktop: "App de escritorio",
   },
 
   badges: {
@@ -922,6 +925,7 @@ export const es: Dict = {
     body: "Inicia sesión con la misma cuenta que en la app y tus reuniones y tareas ya están ahí. Úsala en tu navegador o instálala como app de escritorio en Windows y Mac.",
     points: ["Reuniones, calendario y tareas en una pantalla más grande", "Los cambios llegan solos a tu teléfono", "Se instala desde Chrome o Edge, o con Añadir al Dock en Safari"],
     open: "Abrir la agenda web",
+    install: "Cómo instalar la app de escritorio",
     note: "Tu cuenta se crea en la app del teléfono.",
     window: {
       title: "Meeting Guard AI",

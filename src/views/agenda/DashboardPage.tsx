@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, BarChart3, Bot, CalendarCheck, PauseCircle, Plus, Send, CalendarDays, CalendarPlus, CheckCircle2, ChevronRight, Clock, Hourglass, Info, Lightbulb, ListPlus, MapPin, Navigation, SquareCheck, Video } from "lucide-react";
 import { AgendaFrame } from "@/components/agenda/Frame";
@@ -57,6 +57,19 @@ function Dashboard() {
 
   const newMeeting = () => flows.newMeeting(today, suggestedTime(today, today, now, zone));
   const details = (o: Occurrence) => flows.details({ id: o.meeting.id, key: o.key });
+
+  // "New meeting" on the desktop app's icon opens the dashboard with ?new=meeting (src/lib/agenda/desktop.ts)
+  const openNew = useRef(newMeeting);
+  useEffect(() => {
+    openNew.current = newMeeting;
+  });
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("new") !== "meeting") return;
+    q.delete("new");
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${q.size ? `?${q}` : ""}`);
+    openNew.current();
+  }, []);
 
   return (
     // as on Tasks and Profile: the full width up to 1180px, then centred at about 84%

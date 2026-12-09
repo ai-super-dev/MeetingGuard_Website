@@ -145,6 +145,12 @@ export function OnYourComputer() {
               </Link>
             )}
             <p className="mt-3 text-[0.8rem] text-white/45">{c.note}</p>
+            <Link
+              href={href("/desktop-app")}
+              className="mt-2 inline-block text-[0.85rem] font-medium text-[color:color-mix(in_srgb,#4f8df9_80%,var(--color-white))] hover:underline"
+            >
+              {c.install}
+            </Link>
           </Reveal>
         </div>
       </div>

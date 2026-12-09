@@ -23,6 +23,7 @@ import { usePathname } from "next/navigation";
 import { AlarmClock, Bell, BellOff, BellRing, ChevronDown, ChevronUp, Navigation, Video, X } from "lucide-react";
 import { AlertFeedback, type FeedbackRequest } from "@/lib/agenda/alertSound";
 import { alertPhase, CATCH_UP_MS, dueAlerts, planAlerts, snoozeAlert, snoozeChoices, snoozeId, stopKey, type DueAlert, type Snooze } from "@/lib/agenda/alerts";
+import { changed, mayNotify, notificationTag } from "@/lib/agenda/computerNotifications";
 import { directionsAddress, directionsUrl } from "@/lib/agenda/directions";
 import { useA, type AgendaDict } from "@/lib/agenda/i18n";
 import { displayZone, joinUrl, useAgenda } from "@/lib/agenda/store";
@@ -122,7 +123,7 @@ function release() {
 }
 
 /** Whether this tab rings: the one in front, else the one used last, else any (the one used last is gone). */
-function isLeader() {
+export function isLeader() {
   try {
     if (document.visibilityState === "visible" && document.hasFocus()) {
       claim();
@@ -272,16 +273,21 @@ function MeetingAlerts() {
     if (!uid) return;
 
     const notify = (alert: DueAlert) => {
-      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      // allowed by the browser and not switched off on this computer (Profile, Notifications on this computer)
+      if (!mayNotify()) return;
       if (!document.hidden && document.hasFocus()) return;
       const { meetings, a: dict, lang: l, zone: z } = latest.current;
       const meeting = meetings.find((m) => m.id === alert.meetingId);
       const words = wordsFor(alert, meeting, Date.now(), dict, l, z);
+      const tag = notificationTag.meeting(alert.meetingId, alert.start);
+      // the new one replaces an older notification with this tag: never close it through the old one
+      for (const [id, old] of notes.current) if (old.tag === tag) notes.current.delete(id);
       try {
         const n = new Notification(words.notification, {
           body: words.place ? `${words.range} · ${words.place}` : words.range,
           icon: ICON,
-          tag: alert.id,
+          // one notification per meeting: a later reminder for it replaces the earlier one, and a server push for it too
+          tag,
           lang: l,
           requireInteraction: alert.intensity === "max",
         });
@@ -684,7 +690,11 @@ export function AlertsBar() {
           onClick={() => {
             void Notification.requestPermission()
               .catch(() => undefined)
-              .finally(() => setShow(false));
+              .finally(() => {
+                setShow(false);
+                // the switch on the Profile page and the push address read the new permission
+                changed();
+              });
           }}
           className="h-8 rounded-full bg-[linear-gradient(135deg,#4f8df9,#2563eb)] px-3.5 text-[0.78rem] font-semibold text-[#fff] hover:brightness-110"
         >
