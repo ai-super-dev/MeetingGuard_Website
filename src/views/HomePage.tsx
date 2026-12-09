@@ -3,7 +3,7 @@ import { SectionSnap } from "@/components/layout/SectionSnap";
 import { Features } from "@/components/sections/Features";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { Hero } from "@/components/sections/Hero";
-import { AssistantTeaser, Briefing, FaqHome, PricingTeaser } from "@/components/sections/HomeExtras";
+import { AssistantTeaser, Briefing, FaqHome, OnYourComputer, PricingTeaser } from "@/components/sections/HomeExtras";
 import { HowItWorks } from "@/components/sections/HowItWorks";
 import { Problem } from "@/components/sections/Problem";
 import { WhatsAppSection } from "@/components/sections/WhatsAppSection";
@@ -19,8 +19,9 @@ export function homeMetadata(lang: Lang) {
 
 /**
  * Landing page, in the order of the brief: hero (one sentence, three
- * promises, badges, proof), how it works, seven features, WhatsApp, the daily
- * briefing, pricing teaser, assistant teaser, FAQ and the final call to action.
+ * promises, badges, proof), how it works, the features, WhatsApp, the daily
+ * briefing, the web agenda and desktop app, pricing teaser, assistant teaser,
+ * FAQ and the final call to action.
  * The "Why Meeting Guard AI" calendar section sits between the hero and how it works.
  */
 export function HomePage({ lang }: { lang: Lang }) {
@@ -38,6 +39,7 @@ export function HomePage({ lang }: { lang: Lang }) {
       <Features />
       <WhatsAppSection />
       <Briefing />
+      <OnYourComputer />
       <PricingTeaser />
       <AssistantTeaser />
       <FaqHome items={faq[lang]} />

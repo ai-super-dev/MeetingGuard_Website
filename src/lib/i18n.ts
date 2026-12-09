@@ -24,7 +24,7 @@ export const en = {
   meta: {
     homeTitle: "Meeting Guard AI: never miss a meeting",
     homeDescription:
-      "Meeting Guard AI is the meeting assistant for busy professionals. Say what you need, confirm the card, and a full-screen alarm makes sure you never miss it. English and Spanish, iPhone and Android.",
+      "Meeting Guard AI is the meeting assistant for busy professionals. Say what you need, confirm the card, and a full-screen alarm makes sure you never miss it. For iPhone and Android, in five languages, with a web agenda and a desktop app.",
   },
 
   header: {
@@ -83,7 +83,7 @@ export const en = {
     },
     promises: ["Never miss a meeting", "Talk to your calendar", "Your tasks remembered"],
     proof: "Built for busy professionals",
-    proofDetail: "iPhone and Android · English and Spanish",
+    proofDetail: "iPhone and Android · 5 languages",
     ratingStore: { appStore: "App Store", googlePlay: "Google Play" },
   },
 
@@ -149,7 +149,7 @@ export const en = {
       {
         day: "Mon",
         title: "Prepare",
-        body: "Say or type what you need, in English or Spanish. A card shows exactly what it understood, and nothing is saved until you confirm.",
+        body: "Say or type what you need, in any of the app's five languages. A card shows exactly what it understood, and nothing is saved until you confirm.",
         points: [
           "Meeting, people and the Meet, Zoom or Teams link on one card",
           "Preparation tips and private notes for the meeting",
@@ -316,10 +316,11 @@ export const en = {
     eyebrow: "Features",
     line1: "Everything it takes",
     line2: "to show up on time.",
+    // the app's own names for the three alert intensities
     levels: [
-      { name: "Gentle", note: "A quiet notification" },
-      { name: "Standard", note: "Sound and vibration" },
-      { name: "Critical", note: "Full-screen alarm with voice readout" },
+      { name: "Light", note: "A quiet notification" },
+      { name: "Medium", note: "Sound and vibration" },
+      { name: "Maximum", note: "Full-screen alarm with voice readout" },
     ],
     phrase: "Move my 3 pm with Mia to Friday",
     confirmed: "Moved to Friday · confirmed",
@@ -330,7 +331,7 @@ export const en = {
       },
       "voice-assistant": {
         title: "Voice assistant",
-        body: "Create, move and cancel meetings by voice in English or Spanish. Nothing is saved until you confirm.",
+        body: "Create, move and cancel meetings by voice in English, Spanish, Portuguese, French or German. Nothing is saved until you confirm.",
       },
       tasks: {
         title: "Tasks and reminders",
@@ -359,6 +360,15 @@ export const en = {
       notes: {
         title: "Notes and files for every meeting",
         body: "Write private notes for each meeting, synced across your devices and never sent to the AI. Attach documents, photos or audio up to 50 MB: files stay on the phone where you added them.",
+      },
+      // app 1.7.1
+      directions: {
+        title: "Directions and time to leave",
+        body: "A meeting with an address gets a Directions button that opens the route in Google Maps, Waze or Apple Maps. Set a travel time and one more reminder tells you when it's time to leave.",
+      },
+      "stop-reminders": {
+        title: "Stop reminders in one tap",
+        body: "Already on your way? Silence the rest of one meeting's reminders from the alarm, the notification or the meeting. Your other meetings keep ringing.",
       },
     },
     visuals: {
@@ -396,6 +406,18 @@ export const en = {
       debriefOpen: "Debrief",
       listening: "Listening",
       confirmedAll: (n: number) => `${n} tasks confirmed`,
+      // Directions and time to leave
+      visit: "Client visit",
+      visitWhen: "Thu · 3:00 PM",
+      visitAddress: "Gran Vía 28, Madrid",
+      directions: "Directions",
+      travel: "Travel time: 30 min",
+      leaveTitle: "Time to leave",
+      leaveBody: "Starts in 30 minutes",
+      // Stop reminders
+      reminders: ["15 min before", "5 min before", "At start"],
+      stop: "Stop reminders",
+      stopped: "Reminders stopped for this meeting.",
     },
   },
 
@@ -403,9 +425,34 @@ export const en = {
     eyebrow: "Daily briefing",
     line1: "Your day, read to you,",
     line2: "at the time you choose.",
-    body: "Every morning Meeting Guard AI reads your meetings, what's overdue and what's next. On Android, a full-screen summary is waiting when you wake up.",
-    points: ["Today, overdue and tomorrow", "At the time you set", "Full-screen summary on Android"],
-    androidOnly: "Full-screen summary: Android only",
+    body: "Every morning Meeting Guard AI reads your day to you: today's meetings and the tasks that are due or overdue. Tap the briefing and a Good morning screen shows your day at a glance.",
+    points: ["Today's meetings, tasks due and overdue", "At the time you set", "A Good morning summary on iPhone and Android"],
+    androidOnly: "Full-screen on Android, priority notification on iPhone",
+  },
+
+  // the web agenda and the desktop app
+  computer: {
+    eyebrow: "Web and desktop",
+    line1: "Your agenda,",
+    line2: "on your computer too.",
+    body: "Sign in with the same account as the app and your meetings and tasks are already there. Use it in your browser, or install it as a desktop app on Windows and Mac.",
+    points: ["Meetings, calendar and tasks on a larger screen", "Changes reach your phone by themselves", "Installs from Chrome or Edge, or with Add to Dock in Safari"],
+    open: "Open the web agenda",
+    note: "You create your account in the phone app.",
+    window: {
+      title: "Meeting Guard AI",
+      nav: ["Dashboard", "Meetings", "Calendar", "Tasks"],
+      next: "Next meeting",
+      startsIn: "Starts in 15 min",
+      join: "Join now",
+      today: "Today",
+      rows: [
+        { time: "10:00", title: "Investor call" },
+        { time: "12:30", title: "Lunch with Ana" },
+        { time: "16:00", title: "Design review" },
+      ],
+      install: "Install the app",
+    },
   },
 
   pricingTeaser: {
@@ -434,7 +481,7 @@ export const en = {
       note: "A walkthrough on the web agenda, with sample data (1:33).",
     },
     points: [
-      "It works only inside the limits you confirm for each matter.",
+      "It works only inside the limits you confirm for each request.",
       "You get a copy of every email it sends.",
       "It never pays, signs or agrees to money. It asks you first.",
     ],
@@ -470,7 +517,7 @@ export const es: Dict = {
   meta: {
     homeTitle: "Meeting Guard AI: no te pierdas ninguna reunión",
     homeDescription:
-      "Meeting Guard AI es el asistente de reuniones para profesionales ocupados. Di lo que necesitas, confirma la tarjeta y una alarma a pantalla completa se asegura de que no te lo pierdas. En inglés y español, para iPhone y Android.",
+      "Meeting Guard AI es el asistente de reuniones para profesionales ocupados. Di lo que necesitas, confirma la tarjeta y una alarma a pantalla completa se asegura de que no te lo pierdas. Para iPhone y Android, en cinco idiomas, con agenda web y app de escritorio.",
   },
 
   header: {
@@ -528,7 +575,7 @@ export const es: Dict = {
     },
     promises: ["Nunca te pierdas una reunión", "Habla con tu calendario", "Tus tareas, recordadas"],
     proof: "Creado para profesionales ocupados",
-    proofDetail: "iPhone y Android · Inglés y español",
+    proofDetail: "iPhone y Android · 5 idiomas",
     ratingStore: { appStore: "App Store", googlePlay: "Google Play" },
   },
 
@@ -594,7 +641,7 @@ export const es: Dict = {
       {
         day: "Lun",
         title: "Prepárate",
-        body: "Di o escribe lo que necesitas, en inglés o español. Una tarjeta muestra exactamente lo que entendió y no se guarda nada hasta que confirmas.",
+        body: "Di o escribe lo que necesitas, en cualquiera de los cinco idiomas de la app. Una tarjeta muestra exactamente lo que entendió y no se guarda nada hasta que confirmas.",
         points: [
           "Reunión, personas y enlace de Meet, Zoom o Teams en una tarjeta",
           "Consejos de preparación y notas privadas para la reunión",
@@ -759,9 +806,9 @@ export const es: Dict = {
     line1: "Todo lo necesario",
     line2: "para llegar a tiempo.",
     levels: [
-      { name: "Suave", note: "Una notificación discreta" },
-      { name: "Estándar", note: "Sonido y vibración" },
-      { name: "Crítica", note: "Alarma a pantalla completa con voz" },
+      { name: "Ligera", note: "Una notificación discreta" },
+      { name: "Media", note: "Sonido y vibración" },
+      { name: "Máxima", note: "Alarma a pantalla completa con voz" },
     ],
     phrase: "Mueve mi reunión de las 15:00 con Mia al viernes",
     confirmed: "Movida al viernes · confirmado",
@@ -772,7 +819,7 @@ export const es: Dict = {
       },
       "voice-assistant": {
         title: "Asistente de voz",
-        body: "Crea, mueve y cancela reuniones con la voz en inglés o español. No se guarda nada hasta que confirmas.",
+        body: "Crea, mueve y cancela reuniones con la voz en español, inglés, portugués, francés o alemán. No se guarda nada hasta que confirmas.",
       },
       tasks: {
         title: "Tareas y recordatorios",
@@ -801,6 +848,14 @@ export const es: Dict = {
       notes: {
         title: "Notas y archivos en cada reunión",
         body: "Escribe notas privadas para cada reunión, sincronizadas entre tus dispositivos y nunca enviadas a la IA. Adjunta documentos, fotos o audio de hasta 50 MB: los archivos se quedan en el teléfono donde los añadiste.",
+      },
+      directions: {
+        title: "Cómo llegar y hora de salir",
+        body: "Una reunión con dirección tiene un botón Cómo llegar que abre la ruta en Google Maps, Waze o Apple Maps. Indica el tiempo de viaje y un recordatorio más te avisa cuando es hora de salir.",
+      },
+      "stop-reminders": {
+        title: "Detén los recordatorios con un toque",
+        body: "¿Ya vas de camino? Silencia el resto de los recordatorios de una reunión desde la alarma, la notificación o la reunión. Tus otras reuniones siguen sonando.",
       },
     },
     visuals: {
@@ -838,6 +893,16 @@ export const es: Dict = {
       debriefOpen: "Resumen",
       listening: "Escuchando",
       confirmedAll: (n: number) => `${n} tareas confirmadas`,
+      visit: "Visita al cliente",
+      visitWhen: "jue · 15:00",
+      visitAddress: "Gran Vía 28, Madrid",
+      directions: "Cómo llegar",
+      travel: "Tiempo de viaje: 30 min",
+      leaveTitle: "Hora de salir",
+      leaveBody: "Empieza en 30 minutos",
+      reminders: ["15 min antes", "5 min antes", "Al inicio"],
+      stop: "Detener recordatorios",
+      stopped: "Recordatorios detenidos para esta reunión.",
     },
   },
 
@@ -845,9 +910,33 @@ export const es: Dict = {
     eyebrow: "Resumen diario",
     line1: "Tu día, leído para ti,",
     line2: "a la hora que elijas.",
-    body: "Cada mañana Meeting Guard AI lee tus reuniones, lo pendiente y lo que viene. En Android, te espera un resumen a pantalla completa al despertar.",
-    points: ["Hoy, pendiente y mañana", "A la hora que configures", "Resumen a pantalla completa en Android"],
-    androidOnly: "Resumen a pantalla completa: solo Android",
+    body: "Cada mañana Meeting Guard AI te lee tu día: las reuniones de hoy y las tareas que vencen hoy o ya están vencidas. Toca el resumen y la pantalla de Buenos días te muestra tu día de un vistazo.",
+    points: ["Reuniones de hoy, tareas de hoy y vencidas", "A la hora que configures", "Un resumen de Buenos días en iPhone y Android"],
+    androidOnly: "Pantalla completa en Android, notificación prioritaria en iPhone",
+  },
+
+  computer: {
+    eyebrow: "Web y escritorio",
+    line1: "Tu agenda,",
+    line2: "también en tu ordenador.",
+    body: "Inicia sesión con la misma cuenta que en la app y tus reuniones y tareas ya están ahí. Úsala en tu navegador o instálala como app de escritorio en Windows y Mac.",
+    points: ["Reuniones, calendario y tareas en una pantalla más grande", "Los cambios llegan solos a tu teléfono", "Se instala desde Chrome o Edge, o con Añadir al Dock en Safari"],
+    open: "Abrir la agenda web",
+    note: "Tu cuenta se crea en la app del teléfono.",
+    window: {
+      title: "Meeting Guard AI",
+      nav: ["Panel", "Reuniones", "Calendario", "Tareas"],
+      next: "Próxima reunión",
+      startsIn: "Empieza en 15 min",
+      join: "Unirse ahora",
+      today: "Hoy",
+      rows: [
+        { time: "10:00", title: "Llamada con inversores" },
+        { time: "12:30", title: "Comida con Ana" },
+        { time: "16:00", title: "Revisión de diseño" },
+      ],
+      install: "Instalar la app",
+    },
   },
 
   pricingTeaser: {
@@ -875,7 +964,7 @@ export const es: Dict = {
       note: "Un recorrido por la agenda web, con datos de ejemplo (1:33).",
     },
     points: [
-      "Solo trabaja dentro de los límites que confirmas para cada asunto.",
+      "Solo trabaja dentro de los límites que confirmas para cada encargo.",
       "Recibes una copia de cada correo que envía.",
       "Nunca paga, firma ni acepta nada de dinero. Te pregunta antes.",
     ],

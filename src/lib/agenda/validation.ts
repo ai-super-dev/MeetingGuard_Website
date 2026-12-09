@@ -43,6 +43,13 @@ const DAY_MINUTES = 1440;
 /** Minutes before the start offered as reminders. */
 export const ALERT_TIME_OPTIONS = [60, 30, 15, 10, 5, 0];
 export const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120];
+/** Travel times offered for the "time to leave" reminder, as in the app (0 is none). */
+export const TRAVEL_MINUTE_OPTIONS = [0, 10, 15, 20, 30, 45, 60, 90, 120];
+
+/** The choices for the default travel time: the app's, plus the saved one when it is another value. */
+export function travelChoices(current: number): number[] {
+  return [...new Set([...TRAVEL_MINUTE_OPTIONS, current])].filter((v) => Number.isInteger(v) && v >= 0 && v <= 240).sort((x, y) => x - y);
+}
 
 // the app's own check: an address it wouldn't accept would make the whole meeting unreadable there
 const EMAIL = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
@@ -73,6 +80,8 @@ export type MeetingDraft = {
   customAlerts: boolean;
   alertTimes: number[];
   alertIntensity: "default" | AlertIntensity;
+  /** Travel minutes for the "time to leave" reminder; null follows the default in the alert settings, 0 is none. */
+  travelMinutes: number | null;
   notes: string;
   repeat: "none" | RecurrenceFreq;
   repeatInterval: string;
@@ -102,6 +111,7 @@ export function newDraft(o: { day: string; time: string; timezone: string; defau
     customAlerts: false,
     alertTimes: [...o.defaultAlertTimes],
     alertIntensity: "default",
+    travelMinutes: null,
     notes: "",
     repeat: "none",
     repeatInterval: "1",
@@ -133,6 +143,7 @@ export function draftFromMeeting(m: Meeting, defaultAlertTimes: number[]): Meeti
     customAlerts: m.customAlertTimes !== null,
     alertTimes: [...(m.customAlertTimes ?? defaultAlertTimes)],
     alertIntensity: m.alertIntensity ?? "default",
+    travelMinutes: m.travelMinutes,
     notes: m.notes ?? "",
     repeat: rule?.freq ?? "none",
     repeatInterval: String(rule?.interval ?? 1),
@@ -268,6 +279,7 @@ export function draftToInput(d: MeetingDraft): MeetingInput {
     preparationTips: parseTips(d.tips),
     customAlertTimes: alertTimesOf(d),
     alertIntensity: intensityOf(d),
+    ...(d.travelMinutes !== null ? { travelMinutes: d.travelMinutes } : {}),
     notes: d.notes.trim() || null,
     recurrence: ruleOf(d),
   };
@@ -308,6 +320,7 @@ export function draftToPatch(m: Meeting, d: MeetingDraft, original: MeetingDraft
   if (!same(alertTimes, m.customAlertTimes)) patch.customAlertTimes = alertTimes;
   const intensity = intensityOf(d);
   if (intensity !== m.alertIntensity) patch.alertIntensity = intensity;
+  if (d.travelMinutes !== m.travelMinutes) patch.travelMinutes = d.travelMinutes;
   const notes = d.notes.trim() || null;
   if (notes !== m.notes) patch.notes = notes;
   const rule = ruleOf(d, m.recurrence);

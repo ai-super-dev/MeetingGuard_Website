@@ -41,6 +41,14 @@ export type MatterItem = {
   bounced: string[];
   /** When the emails' texts were deleted after the retention period. */
   purgedAt: string | null;
+  /** The contacts with their addresses (a name may be empty), to say whom an email of the owner reached. */
+  contactList: { name: string; email: string }[];
+  /** The booked meeting's own record in the agenda, when the server named it ("See in calendar" opens it). */
+  meetingId: string | null;
+  /** The owner gets a copy of every email (mandate.copyOwner "cc"). */
+  copy: boolean;
+  /** The first email could not be confirmed because the address refused it (so no copy arrived either). */
+  firstSendInactive: boolean;
 };
 
 export type DraftEmail = { to: string[]; cc: string[]; subject: string; text: string };
@@ -258,6 +266,10 @@ export function toMatterItem(id: string, data: Raw): MatterItem {
     contactEmails: contacts.map((c) => str(c.email).toLowerCase()).filter(Boolean),
     bounced: strings(data.bouncedRecipients).map((x) => x.toLowerCase()),
     purgedAt: strOrNull(data.purgedAt),
+    contactList: contacts.map((c) => ({ name: str(c.name), email: str(c.email) })).filter((c) => c.name || c.email),
+    meetingId: strOrNull(obj(data.booking).meetingId),
+    copy: mandate.copyOwner === "cc",
+    firstSendInactive: data.firstSendUnknownCause === "inactive_recipient",
   };
 }
 
@@ -710,6 +722,31 @@ export function timelineLabel(e: TimelineEvent, texts: { type: Record<string, st
   }
   if (e.type === "reply_not_acted_on" && NOT_ACTED_REASONS.has(e.detail)) return texts.notActed[e.detail];
   return texts.type[e.type] ?? texts.type.other;
+}
+
+/** The first name of a contact ("Vicente Maldonado" is "Vicente"); an address stays whole. */
+export function firstName(name: string | undefined | null): string | null {
+  const value = (name ?? "").trim();
+  if (!value) return null;
+  if (value.includes("@")) return value;
+  return value.split(/\s+/)[0] ?? value;
+}
+
+/**
+ * Client feedback of December 7 (the app's matterStatus.ts ownerEmailNote): an
+ * email the owner wrote from their own address says who else got it. The
+ * contacts it went to (its To and Cc), else the ones it did not reach, as
+ * first names joined for the sentence ("Vicente and Lucia"); names is "" when
+ * the matter has no named contact.
+ */
+export function ownerEmailNote(message: { to: readonly string[]; cc: readonly string[] }, contacts: readonly { name: string; email: string }[], lang: Lang): { sentToContact: boolean; names: string } {
+  const sentTo = new Set([...message.to, ...message.cc].map((address) => address.trim().toLowerCase()));
+  const reached = contacts.filter((contact) => contact.email && sentTo.has(contact.email.trim().toLowerCase()));
+  const named = (reached.length ? reached : contacts).map((contact) => firstName(contact.name) ?? firstName(contact.email)).filter((name): name is string => !!name);
+  const unique = [...new Set(named)];
+  const and = lang === "es" ? " y " : " and ";
+  const names = unique.length <= 1 ? (unique[0] ?? "") : `${unique.slice(0, -1).join(", ")}${and}${unique[unique.length - 1]}`;
+  return { sentToContact: reached.length > 0, names };
 }
 
 export const isRunning = (status: MatterStatus) => status === "active" || status === "paused";

@@ -14,7 +14,10 @@ const SOURCES: MeetingSource[] = ["manual", "ai_chat", "whatsapp", "google", "de
 /** Left out of a document while empty, as the app stores them. */
 const SPARSE_EXTERNAL = ["outlookEventId", "outlookCalendarId", "outlookChangeKey", "outlookUpdatedAt", "zoomMeetingId"];
 const EMPTY_EXTERNAL: ExternalRefs = { googleEventId: null, googleCalendarId: null, googleEtag: null, googleUpdatedAt: null, deviceEventId: null, deviceCalendarId: null, outlookEventId: null, outlookCalendarId: null, outlookChangeKey: null, outlookUpdatedAt: null, zoomMeetingId: null };
-const SPARSE_MEETING = ["recurrence", "recurrenceOverrides", "seriesId"] as const;
+const SPARSE_MEETING = ["recurrence", "recurrenceOverrides", "seriesId", "travelMinutes"] as const;
+/** The app's limit for a travel time (its travelMinutesSchema): whole minutes, 0 to 240. */
+export const MAX_TRAVEL_MINUTES = 240;
+export const isTravelMinutes = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_TRAVEL_MINUTES;
 
 export const DEFAULT_MEETING_MINUTES = 60;
 export const MAX_MEETING_MINUTES = 20_160;
@@ -71,6 +74,7 @@ export function buildMeeting(input: MeetingInput, ctx: { id: string; userId: str
     preparationTips: input.preparationTips ?? [],
     customAlertTimes: input.customAlertTimes ? normalizeAlertTimes(input.customAlertTimes) : null,
     alertIntensity: input.alertIntensity ?? null,
+    travelMinutes: input.travelMinutes ?? null,
     notes: input.notes ?? null,
     status: input.status ?? "scheduled",
     external: { ...EMPTY_EXTERNAL },
@@ -116,6 +120,7 @@ export function tombstoneMeeting(m: Meeting, now: string): Meeting {
     preparationTips: [],
     customAlertTimes: null,
     alertIntensity: null,
+    travelMinutes: null,
     notes: null,
     confidence: null,
     recurrence: null,
@@ -178,6 +183,8 @@ export function parseMeeting(id: string, raw: Raw): Meeting | null {
     preparationTips: Array.isArray(raw.preparationTips) ? (raw.preparationTips as string[]) : [],
     customAlertTimes: Array.isArray(raw.customAlertTimes) ? (raw.customAlertTimes as number[]) : null,
     alertIntensity: (raw.alertIntensity as Meeting["alertIntensity"]) ?? null,
+    // kept, so a save on the website doesn't remove the app's "time to leave" reminder
+    travelMinutes: isTravelMinutes(raw.travelMinutes) ? raw.travelMinutes : null,
     notes: nullable(raw.notes),
     status: raw.status === "cancelled" ? "cancelled" : "scheduled",
     external: { ...EMPTY_EXTERNAL, ...((raw.external as ExternalRefs) ?? {}) },
@@ -293,6 +300,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   vibrationEnabled: true,
   defaultAlertTimes: [15, 5, 0],
   snoozeMinutes: 5,
+  defaultTravelMinutes: 0,
   followUpEnabled: true,
   briefingEnabled: false,
   briefingTime: "08:00",
@@ -324,6 +332,7 @@ export function parsePreferences(raw: Raw | null): Preferences {
     vibrationEnabled: bool(raw.vibrationEnabled, d.vibrationEnabled),
     defaultAlertTimes: isAlertMinutes(raw.defaultAlertTimes) ? normalizeAlertTimes(raw.defaultAlertTimes as number[]) : d.defaultAlertTimes,
     snoozeMinutes: Number.isInteger(raw.snoozeMinutes) && (raw.snoozeMinutes as number) >= 1 && (raw.snoozeMinutes as number) <= 60 ? (raw.snoozeMinutes as number) : d.snoozeMinutes,
+    defaultTravelMinutes: isTravelMinutes(raw.defaultTravelMinutes) ? raw.defaultTravelMinutes : d.defaultTravelMinutes,
     followUpEnabled: bool(raw.followUpEnabled, d.followUpEnabled),
     briefingEnabled: bool(raw.briefingEnabled, d.briefingEnabled),
     briefingTime: typeof raw.briefingTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.briefingTime) ? raw.briefingTime : d.briefingTime,

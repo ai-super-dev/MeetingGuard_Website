@@ -22,8 +22,20 @@ export const faq: Record<Lang, FaqItem[]> = {
       a: "Yes. Alarms are scheduled on your phone, ring with the app closed and are set again after a restart.",
     },
     {
+      q: "How do Directions and the time-to-leave reminder work?",
+      a: "A meeting with an address shows a Directions button on the meeting, on the dashboard and on the alarm. It opens the route in Google Maps, Waze or Apple Maps (Apple Maps on iPhone), with live traffic, and needs no location permission. Set a travel time for the meeting, or a default one in the alert settings, and you get one more reminder when it's time to leave.",
+    },
+    {
+      q: "Can I stop the reminders of one meeting?",
+      a: "Yes. Tap Stop reminders on the alarm, on the notification or in the meeting, and the rest of that meeting's reminders stay silent. Your other meetings keep ringing, and a meeting you move to another time rings again.",
+    },
+    {
+      q: "Can I use Meeting Guard AI on my computer?",
+      a: "Yes. Sign in on this website with the same account as the app to see and manage your meetings and tasks in the web agenda. You can also install it as a desktop app on Windows or Mac: from Chrome or Edge, or with Add to Dock in Safari. You create your account in the phone app, and on a computer the alerts ring while the agenda is open.",
+    },
+    {
       q: "Which languages does it speak?",
-      a: "English and Spanish, by voice and by text. You can switch at any time.",
+      a: "English, Spanish, Portuguese, French and German, by voice and by text. You can switch at any time in Settings. This website is in English and Spanish.",
     },
     {
       q: "Does Meeting Guard AI record my meetings?",
@@ -60,8 +72,20 @@ export const faq: Record<Lang, FaqItem[]> = {
       a: "Sí. Las alarmas se programan en tu teléfono, suenan con la app cerrada y se vuelven a programar tras un reinicio.",
     },
     {
+      q: "¿Cómo funcionan Cómo llegar y el recordatorio para salir a tiempo?",
+      a: "Una reunión con dirección muestra un botón Cómo llegar en la reunión, en el panel y en la alarma. Abre la ruta en Google Maps, Waze o Apple Maps (Apple Maps en iPhone), con el tráfico en tiempo real, y no necesita permiso de ubicación. Indica el tiempo de viaje de la reunión, o uno predeterminado en los ajustes de alertas, y recibes un recordatorio más cuando es hora de salir.",
+    },
+    {
+      q: "¿Puedo detener los recordatorios de una reunión?",
+      a: "Sí. Toca Detener recordatorios en la alarma, en la notificación o en la reunión, y el resto de los recordatorios de esa reunión se quedan en silencio. Tus otras reuniones siguen sonando, y una reunión que mueves a otra hora vuelve a sonar.",
+    },
+    {
+      q: "¿Puedo usar Meeting Guard AI en mi ordenador?",
+      a: "Sí. Inicia sesión en este sitio web con la misma cuenta que en la app para ver y gestionar tus reuniones y tareas en la agenda web. También puedes instalarla como app de escritorio en Windows o Mac: desde Chrome o Edge, o con Añadir al Dock en Safari. Tu cuenta se crea en la app del teléfono, y en un ordenador las alertas suenan mientras la agenda está abierta.",
+    },
+    {
       q: "¿Qué idiomas habla?",
-      a: "Inglés y español, por voz y por texto. Puedes cambiar cuando quieras.",
+      a: "Español, inglés, portugués, francés y alemán, por voz y por texto. Puedes cambiar cuando quieras en Ajustes. Este sitio web está en inglés y español.",
     },
     {
       q: "¿Meeting Guard AI graba mis reuniones?",

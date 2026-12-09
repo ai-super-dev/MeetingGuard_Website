@@ -62,6 +62,11 @@ export type Meeting = {
   customAlertTimes: number[] | null;
   /** null follows the user's default intensity. */
   alertIntensity: AlertIntensity | null;
+  /**
+   * App 1.7.1: travel minutes for the "time to leave" reminder of a meeting at a real address.
+   * null follows the user's default (Preferences.defaultTravelMinutes); 0 means none for this meeting.
+   */
+  travelMinutes: number | null;
   notes: string | null;
   status: "scheduled" | "cancelled";
   external: ExternalRefs;
@@ -82,7 +87,7 @@ export type Meeting = {
 
 /** What the forms may set on a meeting. */
 export type MeetingInput = Pick<Meeting, "title" | "startAt"> &
-  Partial<Pick<Meeting, "description" | "durationMinutes" | "timezone" | "allDay" | "location" | "conference" | "confidence" | "preparationTips" | "customAlertTimes" | "alertIntensity" | "notes" | "status" | "recurrence" | "recurrenceOverrides" | "language" | "source">> & {
+  Partial<Pick<Meeting, "description" | "durationMinutes" | "timezone" | "allDay" | "location" | "conference" | "confidence" | "preparationTips" | "customAlertTimes" | "alertIntensity" | "travelMinutes" | "notes" | "status" | "recurrence" | "recurrenceOverrides" | "language" | "source">> & {
     participants?: Participant[];
   };
 
@@ -171,6 +176,8 @@ export type Preferences = {
   vibrationEnabled: boolean;
   defaultAlertTimes: number[];
   snoozeMinutes: number;
+  /** App 1.7.1: travel minutes of the "time to leave" reminder for meetings without their own; 0 is off. */
+  defaultTravelMinutes: number;
   followUpEnabled: boolean;
   briefingEnabled: boolean;
   /** "HH:mm". */
@@ -189,7 +196,7 @@ export type Preferences = {
 };
 
 /** The settings the web changes. */
-export type PreferencesPatch = Partial<Pick<Preferences, "alertEnabled" | "alertIntensity" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime" | "use24HourClock">>;
+export type PreferencesPatch = Partial<Pick<Preferences, "alertEnabled" | "alertIntensity" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "defaultTravelMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime" | "use24HourClock">>;
 
 /** A guest's answer to an invitation link. */
 export type InviteAnswer = { kind: "accept" } | { kind: "decline" } | { kind: "propose"; start: string; end: string; note: string };

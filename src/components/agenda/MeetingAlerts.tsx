@@ -9,6 +9,9 @@
  * - Medium: a banner at the top with a chime. It can be minimized, but it
  *   stays until you act.
  * - Light: a short message at the bottom that hides itself after 12 seconds.
+ * A meeting at a real address also gets Directions on the Maximum and Medium
+ * alerts, and "Stop reminders" silences what is left for that meeting date in
+ * this browser (app 1.7.1).
  * While this tab is in the background (or the browser is behind another
  * window), a browser notification shows as well, once the user allows them.
  * Several agenda tabs: only one rings, the one in front (else the one used last). What was answered
@@ -17,9 +20,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AlarmClock, Bell, BellRing, ChevronDown, ChevronUp, Video, X } from "lucide-react";
+import { AlarmClock, Bell, BellOff, BellRing, ChevronDown, ChevronUp, Navigation, Video, X } from "lucide-react";
 import { AlertFeedback, type FeedbackRequest } from "@/lib/agenda/alertSound";
-import { alertPhase, CATCH_UP_MS, dueAlerts, planAlerts, snoozeAlert, snoozeChoices, snoozeId, type DueAlert, type Snooze } from "@/lib/agenda/alerts";
+import { alertPhase, CATCH_UP_MS, dueAlerts, planAlerts, snoozeAlert, snoozeChoices, snoozeId, stopKey, type DueAlert, type Snooze } from "@/lib/agenda/alerts";
+import { directionsAddress, directionsUrl } from "@/lib/agenda/directions";
 import { useA, type AgendaDict } from "@/lib/agenda/i18n";
 import { displayZone, joinUrl, useAgenda } from "@/lib/agenda/store";
 import { fmtRange, fmtTime, MINUTE } from "@/lib/agenda/time";
@@ -46,7 +50,8 @@ const LEADER_STALE_MS = 75_000;
 const LEADER_REFRESH_MS = 5000;
 const ICON = "/icons/app_icon.png";
 
-type Saved = { done: Record<string, number>; snoozes: Snooze[] };
+/** `stopped`: "Stop reminders" per meeting date (stopKey), with the time that meeting ends. */
+type Saved = { done: Record<string, number>; snoozes: Snooze[]; stopped: Record<string, number> };
 
 const memory = new Map<string, Saved>();
 const isSnooze = (v: unknown): v is Snooze => {
@@ -55,12 +60,16 @@ const isSnooze = (v: unknown): v is Snooze => {
 };
 
 function load(uid: string): Saved {
-  const fallback = memory.get(uid) ?? { done: {}, snoozes: [] };
+  const fallback = memory.get(uid) ?? { done: {}, snoozes: [], stopped: {} };
   try {
     const raw = localStorage.getItem(STORE_PREFIX + uid);
     if (!raw) return fallback;
     const v = JSON.parse(raw) as Partial<Saved>;
-    return { done: v.done && typeof v.done === "object" ? v.done : {}, snoozes: Array.isArray(v.snoozes) ? v.snoozes.filter(isSnooze) : [] };
+    return {
+      done: v.done && typeof v.done === "object" ? v.done : {},
+      snoozes: Array.isArray(v.snoozes) ? v.snoozes.filter(isSnooze) : [],
+      stopped: v.stopped && typeof v.stopped === "object" ? v.stopped : {},
+    };
   } catch {
     return fallback;
   }
@@ -68,11 +77,31 @@ function load(uid: string): Saved {
 
 function save(uid: string, s: Saved) {
   const now = Date.now();
-  const v: Saved = { done: Object.fromEntries(Object.entries(s.done).filter(([, at]) => now - at < KEEP_MS)), snoozes: s.snoozes };
+  const v: Saved = {
+    done: Object.fromEntries(Object.entries(s.done).filter(([, at]) => now - at < KEEP_MS)),
+    snoozes: s.snoozes,
+    // a stopped meeting date is forgotten once that meeting has ended
+    stopped: Object.fromEntries(Object.entries(s.stopped).filter(([, until]) => typeof until === "number" && until > now)),
+  };
   memory.set(uid, v);
   try {
     localStorage.setItem(STORE_PREFIX + uid, JSON.stringify(v));
   } catch {}
+}
+
+/**
+ * "Stop reminders" (app 1.7.1): no more alerts for this meeting date in this
+ * browser, until the meeting ends. A meeting moved to another time rings again.
+ */
+export function stopReminders(uid: string, o: { meetingId: string; key: string; start: number; end: number }) {
+  const saved = load(uid);
+  saved.stopped[stopKey(o.meetingId, o.start)] = o.end;
+  saved.snoozes = saved.snoozes.filter((x) => !(x.meetingId === o.meetingId && x.key === o.key));
+  save(uid, saved);
+}
+
+export function remindersStopped(uid: string, meetingId: string, start: number) {
+  return (load(uid).stopped[stopKey(meetingId, start)] ?? 0) > Date.now();
 }
 
 /* ---------- One ringing tab ---------- */
@@ -131,11 +160,16 @@ function wordsFor(alert: DueAlert, meeting: Meeting | undefined, now: number, a:
   const when = phase === "upcoming" ? a.alerts.when.upcoming(lead) : phase === "now" ? a.alerts.when.now : a.alerts.when.started(minutes);
   const range = fmtRange(new Date(alert.start), new Date(alert.end), lang, zone);
   const place = placeOf(meeting);
-  const heading = a.alerts.heading[phase];
-  const notification = phase === "upcoming" ? a.alerts.notification.upcoming(title, lead) : a.alerts.notification[phase](title);
-  let voice = phase === "upcoming" ? a.alerts.voice.upcoming(title, lead, fmtTime(new Date(alert.start), lang, zone)) : a.alerts.voice[phase](title);
+  // the "time to leave" reminder says so while the meeting is still ahead
+  const leave = alert.leaveBy && phase === "upcoming";
+  const heading = leave ? a.alerts.headingLeave : a.alerts.heading[phase];
+  const mediumHeading = leave ? a.alerts.headingLeave : a.alerts.mediumHeading;
+  const time = fmtTime(new Date(alert.start), lang, zone);
+  const notification = leave ? a.alerts.notification.leave(title) : phase === "upcoming" ? a.alerts.notification.upcoming(title, lead) : a.alerts.notification[phase](title);
+  let voice = leave ? a.alerts.voice.leave(title, lead, time) : phase === "upcoming" ? a.alerts.voice.upcoming(title, lead, time) : a.alerts.voice[phase](title);
   if (place) voice = `${voice} ${a.alerts.voice.location(place)}`;
-  return { title, when, range, place, heading, notification, voice, url: meeting ? joinUrl(meeting) : null };
+  const address = directionsAddress(meeting?.location);
+  return { title, when, range, place, heading, mediumHeading, notification, voice, url: meeting ? joinUrl(meeting) : null, directions: address ? directionsUrl(address) : null };
 }
 
 /* ---------- The alerts ---------- */
@@ -215,18 +249,23 @@ function MeetingAlerts() {
     setActive(list);
   });
 
-  /** Answered (or snoozed): never rings again in this browser. */
-  const resolve = useRef((alert: DueAlert, snoozeMinutes?: number) => {
+  /**
+   * Answered (or snoozed): never rings again in this browser. With `stopRest` ("Stop reminders")
+   * the rest of that meeting date stays silent too, until the meeting ends.
+   */
+  const resolve = useRef((alert: DueAlert, snoozeMinutes?: number, stopRest = false) => {
     const { uid: id } = latest.current;
     const saved = load(id);
+    const sameDate = (x: { meetingId: string; key: string }) => x.meetingId === alert.meetingId && x.key === alert.key;
     saved.done[alert.id] = Date.now();
-    saved.snoozes = saved.snoozes.filter((x) => x.id !== alert.id);
-    if (snoozeMinutes) {
+    saved.snoozes = saved.snoozes.filter((x) => (stopRest ? !sameDate(x) : x.id !== alert.id));
+    if (stopRest) saved.stopped[stopKey(alert.meetingId, alert.start)] = alert.end;
+    else if (snoozeMinutes) {
       const fireAt = Date.now() + snoozeMinutes * MINUTE;
-      saved.snoozes.push({ id: snoozeId(alert.meetingId, alert.key, fireAt), meetingId: alert.meetingId, key: alert.key, fireAt });
+      saved.snoozes.push({ id: snoozeId(alert.meetingId, alert.key, fireAt), meetingId: alert.meetingId, key: alert.key, fireAt, ...(alert.leaveBy ? { leaveBy: true } : {}) });
     }
     save(id, saved);
-    apply.current(activeRef.current.filter((x) => x.id !== alert.id));
+    apply.current(activeRef.current.filter((x) => (stopRest ? !sameDate(x) : x.id !== alert.id)));
   });
 
   useEffect(() => {
@@ -267,14 +306,16 @@ function MeetingAlerts() {
       const saved = load(uid);
       const snoozes: Snooze[] = [];
       const snoozed: DueAlert[] = [];
+      // "Stop reminders": nothing more for that meeting date, here or from the meeting's details
+      const stopped = (x: DueAlert) => (saved.stopped[stopKey(x.meetingId, x.start)] ?? 0) > at;
       for (const sn of saved.snoozes) {
         const x = snoozeAlert(sn, meetings, prefs);
-        if (x) {
+        if (x && !stopped(x)) {
           snoozes.push(sn);
           snoozed.push(x);
         }
       }
-      const candidates = new Map([...plan.current.items, ...snoozed].map((x) => [x.id, x]));
+      const candidates = new Map([...plan.current.items.filter((x) => !stopped(x)), ...snoozed].map((x) => [x.id, x]));
       const { show, skip } = dueAlerts([...candidates.values()], snoozes, (id) => id in saved.done, at);
       const skipped = new Set(skip);
 
@@ -361,6 +402,7 @@ function MeetingAlerts() {
   const medium = shown.find((x) => x.intensity === "medium");
   const light = shown.find((x) => x.intensity === "light");
   const meetingOf = (x: DueAlert) => s.meetings.find((m) => m.id === x.meetingId);
+  // Join and Directions open in a new tab and answer the alert, as in the app
   const join = (x: DueAlert, url: string) => {
     window.open(url, "_blank", "noopener,noreferrer");
     resolve.current(x);
@@ -380,6 +422,7 @@ function MeetingAlerts() {
           onAck={() => resolve.current(medium)}
           onSnooze={(m) => resolve.current(medium, m)}
           onJoin={(url) => join(medium, url)}
+          onStop={() => resolve.current(medium, undefined, true)}
         />
       )}
       {max && (
@@ -392,6 +435,7 @@ function MeetingAlerts() {
           onAck={() => resolve.current(max)}
           onSnooze={(m) => resolve.current(max, m)}
           onJoin={(url) => join(max, url)}
+          onStop={() => resolve.current(max, undefined, true)}
         />
       )}
     </>
@@ -412,7 +456,8 @@ function MaxAlert({
   onAck,
   onSnooze,
   onJoin,
-}: ViewProps & { snoozeOptions: number[]; onAck: () => void; onSnooze: (minutes: number) => void; onJoin: (url: string) => void }) {
+  onStop,
+}: ViewProps & { snoozeOptions: number[]; onAck: () => void; onSnooze: (minutes: number) => void; onJoin: (url: string) => void; onStop: () => void }) {
   const a = useA();
   const ref = useRef<HTMLDialogElement>(null);
   const labelId = useId();
@@ -467,6 +512,16 @@ function MaxAlert({
               {a.alerts.join}
             </button>
           )}
+          {w.directions && (
+            <button
+              type="button"
+              onClick={() => onJoin(w.directions!)}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 text-[0.98rem] font-semibold text-white transition hover:bg-white/[0.08]"
+            >
+              <Navigation className="h-5 w-5" aria-hidden />
+              {a.alerts.directions}
+            </button>
+          )}
           <div className="grid grid-cols-2 gap-3">
             {snoozeOptions.map((m) => (
               <button
@@ -480,6 +535,10 @@ function MaxAlert({
               </button>
             ))}
           </div>
+          <button type="button" onClick={onStop} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl text-[0.86rem] font-medium text-white/70 transition hover:bg-white/[0.06] hover:text-white">
+            <BellOff className="h-4 w-4" aria-hidden />
+            {a.alerts.stop}
+          </button>
         </div>
         <p className="mt-6 text-[0.82rem] text-white/55">{a.alerts.autoSnooze(left)}</p>
         {soundBlocked && <p className="mt-2 max-w-[420px] text-[0.82rem] text-[#f5d58a]">{a.alerts.soundBlocked}</p>}
@@ -500,7 +559,8 @@ function MediumAlert({
   onAck,
   onSnooze,
   onJoin,
-}: ViewProps & { snoozeMinutes: number; onAck: () => void; onSnooze: (minutes: number) => void; onJoin: (url: string) => void }) {
+  onStop,
+}: ViewProps & { snoozeMinutes: number; onAck: () => void; onSnooze: (minutes: number) => void; onJoin: (url: string) => void; onStop: () => void }) {
   const a = useA();
   const [minimized, setMinimized] = useState(false);
   const w = wordsFor(alert, meeting, now, a, lang, zone);
@@ -524,7 +584,7 @@ function MediumAlert({
         <div role="alert" className="pointer-events-auto w-full max-w-[560px] rounded-xl border-l-4 border-[#c9974a] bg-[#1b2433] p-4 text-white shadow-[0_16px_48px_rgba(0,0,0,0.5)]">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#c9974a]" aria-hidden />
-            <p className="flex-1 text-[0.8rem] font-medium text-[#e8c88f]">{a.alerts.mediumHeading}</p>
+            <p className="flex-1 text-[0.8rem] font-medium text-[#e8c88f]">{w.mediumHeading}</p>
             <button type="button" onClick={() => setMinimized(true)} aria-label={a.alerts.minimize} title={a.alerts.minimize} className="-m-1 grid h-8 w-8 place-items-center rounded-lg text-white/70 hover:bg-white/[0.08] hover:text-white">
               <ChevronUp className="h-4 w-4" aria-hidden />
             </button>
@@ -548,6 +608,16 @@ function MediumAlert({
             <button type="button" onClick={() => onSnooze(snoozeMinutes)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 px-3.5 text-[0.85rem] font-medium text-white/85 hover:border-white/35 hover:text-white">
               <AlarmClock className="h-4 w-4" aria-hidden />
               {a.alerts.snooze(snoozeMinutes)}
+            </button>
+            {w.directions && (
+              <button type="button" onClick={() => onJoin(w.directions!)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 px-3.5 text-[0.85rem] font-medium text-white/85 hover:border-white/35 hover:text-white">
+                <Navigation className="h-4 w-4" aria-hidden />
+                {a.alerts.directions}
+              </button>
+            )}
+            <button type="button" onClick={onStop} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[0.85rem] font-medium text-white/65 hover:bg-white/[0.08] hover:text-white">
+              <BellOff className="h-4 w-4" aria-hidden />
+              {a.alerts.stop}
             </button>
           </div>
         </div>

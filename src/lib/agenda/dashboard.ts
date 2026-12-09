@@ -155,8 +155,11 @@ export function todayTimeline(occs: readonly Occurrence[], today: string, zone: 
 
 /* ---------- Your week ---------- */
 
-/** The week starts on Sunday, as on the app's dashboard. */
-export const sundayOf = (day: string) => addDays(day, -weekday(day));
+/**
+ * The first day of the week `day` is in, as on the app's dashboard (its weekStartsOnFor):
+ * Sunday in English, Monday in Spanish.
+ */
+export const weekStartOf = (day: string, lang: "en" | "es") => addDays(day, -((weekday(day) - (lang === "es" ? 1 : 0) + 7) % 7));
 
 const minutesOf = (occs: readonly Occurrence[]) => occs.reduce((sum, o) => sum + (o.meeting.allDay ? 0 : Math.round((o.end.getTime() - o.start.getTime()) / 60_000)), 0);
 
@@ -175,13 +178,13 @@ export type WeekSummary = {
 };
 
 /** This week's numbers, compared with last week, and what deserves a look in the rest of it. */
-export function weekSummary(occs: readonly Occurrence[], today: string, zone: string, now: number): WeekSummary {
-  const sunday = sundayOf(today);
-  const daysFrom = (first: string) => Array.from({ length: 7 }, (_, i) => addDays(first, i));
-  const days = daysFrom(sunday);
+export function weekSummary(occs: readonly Occurrence[], today: string, zone: string, now: number, lang: "en" | "es" = "en"): WeekSummary {
+  const first = weekStartOf(today, lang);
+  const daysFrom = (start: string) => Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const days = daysFrom(first);
   const scheduled = occs.filter(countable);
   const week = onDays(scheduled, days, zone);
-  const last = onDays(scheduled, daysFrom(addDays(sunday, -7)), zone);
+  const last = onDays(scheduled, daysFrom(addDays(first, -7)), zone);
   const open = week.filter((o) => o.meeting.allDay || o.end.getTime() > now);
   return {
     days: days.map((day) => {

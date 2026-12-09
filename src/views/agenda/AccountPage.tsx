@@ -12,6 +12,7 @@ import { useNow } from "@/lib/agenda/hooks";
 import { useA } from "@/lib/agenda/i18n";
 import { ANNUAL_DISCOUNT_PERCENT, effectivePlan, formatUsd, hasStoreSubscription, MANAGE_URL, MONTHLY_AI_ACTIONS, POPULAR, PRICES, type Cycle } from "@/lib/agenda/plans";
 import { normalizeAlertTimes } from "@/lib/agenda/records";
+import { travelChoices } from "@/lib/agenda/validation";
 import { AuthError, deleteAccount, displayZone, resetDemo, setDemoPlan, setDisplayZone, signOut, updatePreferences, useAgenda, whatsappStatus, type WhatsAppStatus } from "@/lib/agenda/store";
 import { allZones, dayKey, deviceZone, fmtDay, LOCALE } from "@/lib/agenda/time";
 import type { AlertIntensity, AlertSoundType, Plan, Preferences, PreferencesPatch } from "@/lib/agenda/types";
@@ -498,8 +499,8 @@ const VOLUME_LEVELS = [0.4, 0.6, 0.8, 1];
 const ALERT_TIME_OPTIONS = [60, 30, 15, 10, 5, 0];
 const SNOOZE_OPTIONS = [5, 10, 15, 30];
 
-type AlertDraft = Pick<Preferences, "alertEnabled" | "alertIntensity" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime">;
-const DRAFT_KEYS: (keyof AlertDraft)[] = ["alertEnabled", "alertIntensity", "alertSoundType", "alertVolume", "vibrationEnabled", "defaultAlertTimes", "snoozeMinutes", "followUpEnabled", "briefingEnabled", "briefingTime"];
+type AlertDraft = Pick<Preferences, "alertEnabled" | "alertIntensity" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "defaultTravelMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime">;
+const DRAFT_KEYS: (keyof AlertDraft)[] = ["alertEnabled", "alertIntensity", "alertSoundType", "alertVolume", "vibrationEnabled", "defaultAlertTimes", "snoozeMinutes", "defaultTravelMinutes", "followUpEnabled", "briefingEnabled", "briefingTime"];
 
 /** The step the app highlights for a stored volume. */
 const nearestVolume = (v: number) => VOLUME_LEVELS.reduce((best, level) => (Math.abs(level - v) <= Math.abs(best - v) + 1e-9 ? level : best), 1);
@@ -608,6 +609,18 @@ function AlertSettings({ onClose }: { onClose: () => void }) {
               })}
             </div>
             {!timesValid && <Helper tone="error">{f.timesRequired}</Helper>}
+          </div>
+
+          {/* app 1.7.1: the default travel time of the "time to leave" reminder */}
+          <div data-default-travel>
+            <Subheading>{f.travel.label}</Subheading>
+            <p className="mb-2 text-[0.8rem] text-white/55">{f.travel.description}</p>
+            <ChoiceChips
+              label={f.travel.label}
+              value={d.defaultTravelMinutes}
+              options={travelChoices(s.prefs.defaultTravelMinutes).map((m) => ({ value: m, label: m === 0 ? f.travel.off : f.minutes(m) }))}
+              onChange={(defaultTravelMinutes) => set({ defaultTravelMinutes })}
+            />
           </div>
         </div>
 

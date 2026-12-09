@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { AlarmClock, Bell, Bot, CalendarDays, CalendarX, ChevronDown, ChevronUp, Clock, ExternalLink, FileText, Globe, Lightbulb, MapPin, Paperclip, Repeat, StickyNote, Timer, UserPlus, Users, Video, X } from "lucide-react";
+import { AlarmClock, Bell, BellOff, Bot, CalendarDays, CalendarX, ChevronDown, ChevronUp, Clock, ExternalLink, FileText, Globe, Lightbulb, MapPin, Navigation, Paperclip, Repeat, StickyNote, Timer, UserPlus, Users, Video, X } from "lucide-react";
 import { useA } from "@/lib/agenda/i18n";
+import { isAlertEligible, leaveReminderMinutes } from "@/lib/agenda/alerts";
 import { cardInfo, formHint, linkLabel, showPasscode, zoomNotConfigured } from "@/lib/agenda/conference";
+import { directionsAddress, directionsUrl } from "@/lib/agenda/directions";
 import { findOccurrence, WEEKDAYS } from "@/lib/agenda/recurrence";
 import {
   calendarOf,
@@ -29,16 +31,35 @@ import {
 import { useNow } from "@/lib/agenda/hooks";
 import { addDays, dayKey, dayStart, daysBetween, fmtDay, fmtDuration, fmtRange, fmtTime, fromZoned, isDayKey, isTimeKey, timeKey, zoneLabel, MINUTE } from "@/lib/agenda/time";
 import type { AlertIntensity, Meeting, MeetingPatch, RecurrenceRule, Task } from "@/lib/agenda/types";
-import { ALERT_TIME_OPTIONS, defaultWeekdays, draftFromMeeting, draftToInput, draftToPatch, DURATION_OPTIONS, hasErrors, newDraft, ruleOf, startAtOf, TITLE_MAX, validateDraft, type ErrorCode, type MeetingDraft, type ParticipantDraft } from "@/lib/agenda/validation";
+import { ALERT_TIME_OPTIONS, TRAVEL_MINUTE_OPTIONS, defaultWeekdays, draftFromMeeting, draftToInput, draftToPatch, DURATION_OPTIONS, hasErrors, newDraft, ruleOf, startAtOf, TITLE_MAX, validateDraft, type ErrorCode, type MeetingDraft, type ParticipantDraft } from "@/lib/agenda/validation";
 import { useLang } from "@/lib/language";
 import { hostOf, type Selection } from "./Calendar";
 import { SOURCE_COLOR } from "./look";
+import { remindersStopped, stopReminders } from "./MeetingAlerts";
 import { ChoiceChips, FloatField, FormSection, Helper, ListGroup, PickerRow, RadioRow, Subheading, Switch, ToggleChip } from "./form";
 import { SyncGlyph } from "./SyncMark";
 import { Button, Dialog, Field, IconButton, inputClass, SavingRing, useToast } from "./ui";
 
 /** Which meetings of a series a change applies to. */
 export type Scope = "one" | "following" | "all";
+
+/** The travel-time chip "Default": the meeting follows the alert settings (stored as no value). */
+const TRAVEL_DEFAULT = -1;
+
+/**
+ * The line under the participants: which connected calendar emails the invitations once the
+ * phone syncs the meeting, as the app's invitesHintKey. Google never receives phone-calendar or
+ * Outlook meetings, and Outlook never receives Google or phone-calendar ones.
+ */
+function invitesHint(links: { google: boolean; outlook: boolean }, source: Meeting["source"]) {
+  const byGoogle = links.google && source !== "device" && source !== "outlook";
+  const byOutlook = links.outlook && source !== "device" && source !== "google";
+  if (byGoogle && byOutlook) return "invitesByBoth" as const;
+  if (byGoogle) return "invitesByGoogle" as const;
+  if (byOutlook) return "invitesByOutlook" as const;
+  if (source === "device") return "invitesSavedOnly" as const;
+  return source === "google" ? ("invitesNeedCalendar" as const) : ("invitesNeedCalendars" as const);
+}
 
 function useRuleLabel() {
   const a = useA();
@@ -179,6 +200,8 @@ export function MeetingDetails({
   const zone = displayZone(s);
   const m = s.meetings.find((x) => x.id === sel.id);
   const o = m ? findOccurrence(m, sel.key) : null;
+  // "Stop reminders" was just used here (what this browser remembers is read below)
+  const [stoppedAt, setStoppedAt] = useState<number | null>(null);
 
   if (!m || !o) return <Gone title={a.details.when} onClose={onClose} />;
 
@@ -188,6 +211,13 @@ export function MeetingDetails({
   const calendar = calendarOf(m);
   const url = joinUrl(m);
   const alerts = m.customAlertTimes ?? s.prefs.defaultAlertTimes;
+  const directionsTo = directionsAddress(m.location);
+  const leaveMinutes = leaveReminderMinutes(m, s.prefs);
+  // as in the app: the reminders of this date can be stopped until it starts, while alerts are on
+  const uid = s.user?.uid ?? "";
+  const startMs = o.start.getTime();
+  const canStop = !!uid && s.prefs.alertEnabled && isAlertEligible(m) && startMs > now;
+  const stopped = canStop && (stoppedAt === startMs || remindersStopped(uid, m.id, startMs));
   const participantLabel = (p: Meeting["participants"][number]) => p.name || p.email;
 
   return (
@@ -279,6 +309,20 @@ export function MeetingDetails({
           {m.location?.address && (
             <Row icon={<MapPin className="h-[18px] w-[18px]" />} label={a.details.location}>
               {m.location.address}
+              {directionsTo && (
+                <a
+                  href={directionsUrl(directionsTo)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={a.details.directionsTo(directionsTo)}
+                  data-directions
+                  className="mt-2 flex h-9 w-fit items-center gap-2 rounded-full border border-white/15 px-4 text-[0.85rem] font-medium hover:border-white/30"
+                >
+                  <Navigation className="h-4 w-4" aria-hidden />
+                  {a.details.directions}
+                  <ExternalLink className="h-3.5 w-3.5 opacity-60" aria-hidden />
+                </a>
+              )}
             </Row>
           )}
           {m.participants.length > 0 && (
@@ -335,6 +379,27 @@ export function MeetingDetails({
             {a.details.intensity}: {a.intensity[m.alertIntensity ?? s.prefs.alertIntensity]}
             {m.alertIntensity === null && <span className="text-white/50"> {a.details.yourDefault}</span>}
           </p>
+          {leaveMinutes !== null && <p className="text-white/65">{a.details.leaveReminder(leaveMinutes)}</p>}
+          {canStop &&
+            (stopped ? (
+              <p className="mt-2 text-[0.82rem] text-white/60" data-reminders-stopped>
+                {a.details.remindersStopped} <span className="text-white/45">{a.details.stopHere}</span>
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  stopReminders(uid, { meetingId: m.id, key: sel.key, start: startMs, end: o.end.getTime() });
+                  setStoppedAt(startMs);
+                  toast(a.details.remindersStopped);
+                }}
+                data-stop-reminders
+                className="mt-2 flex h-9 w-fit items-center gap-2 rounded-full border border-white/15 px-4 text-[0.85rem] font-medium hover:border-white/30"
+              >
+                <BellOff className="h-4 w-4" aria-hidden />
+                {a.details.stopReminders}
+              </button>
+            ))}
         </Row>
         <Row icon={<Paperclip className="h-[18px] w-[18px]" />} label={a.details.attachments}>
           <p className="text-white/65">{a.details.attachmentsNote}</p>
@@ -701,7 +766,7 @@ export function MeetingEditor({ mode, onClose }: { mode: EditorMode; onClose: ()
             <UserPlus className="h-4 w-4" aria-hidden />
             {a.form.addParticipant}
           </Button>
-          {draft.participants.length > 0 && <Helper>{links.google ? a.form.invitesByGoogle : a.form.invitesNeedCalendar}</Helper>}
+          {draft.participants.length > 0 && <Helper>{a.form[invitesHint(links, target.source)]}</Helper>}
         </FormSection>
 
         <button type="button" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((open) => !open)} className="flex w-full items-start justify-between gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 text-left transition-colors hover:border-white/20">
@@ -748,6 +813,29 @@ export function MeetingEditor({ mode, onClose }: { mode: EditorMode; onClose: ()
             <Helper tone="muted">{a.editor.remindersDefault(s.prefs.defaultAlertTimes.map(a.reminder).join(", "))}</Helper>
           )}
           {errors.alertTimes && <Helper tone="error">{a.errors.alertTimesRequired}</Helper>}
+          {/* app 1.7.1: the "time to leave" reminder, only for a place the Directions button can route to */}
+          {(draft.locationType === "physical" || draft.locationType === "hybrid") && directionsAddress({ type: draft.locationType, address: draft.address }) !== null && (
+            <div data-travel-time>
+              <Subheading>{a.form.travel.label}</Subheading>
+              <p className="mb-2 text-[0.8rem] text-white/60">{a.form.travel.hint}</p>
+              <ChoiceChips
+                label={a.form.travel.label}
+                value={draft.travelMinutes ?? TRAVEL_DEFAULT}
+                onChange={(v) => change({ travelMinutes: v === TRAVEL_DEFAULT ? null : v })}
+                options={[TRAVEL_DEFAULT, ...new Set([...TRAVEL_MINUTE_OPTIONS, ...(draft.travelMinutes !== null ? [draft.travelMinutes] : [])])]
+                  .sort((x, y) => x - y)
+                  .map((min) => ({
+                    value: min,
+                    label:
+                      min === TRAVEL_DEFAULT
+                        ? a.form.travel.useDefault(s.prefs.defaultTravelMinutes > 0 ? a.form.travel.minutes(s.prefs.defaultTravelMinutes) : a.form.travel.off)
+                        : min === 0
+                          ? a.form.travel.none
+                          : a.form.travel.minutes(min),
+                  }))}
+              />
+            </div>
+          )}
           <Subheading>{a.form.howToAlert}</Subheading>
           <p className="mb-2 text-[0.8rem] text-white/60">{a.form.intensityApplies}</p>
           <div role="radiogroup" aria-label={a.form.intensity} className="space-y-1.5">

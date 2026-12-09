@@ -2,18 +2,20 @@
 
 /*
  * Home sections added by the website brief: the daily briefing block, the
- * pricing teaser, the assistant section (its walkthrough video and the
- * waitlist) and the FAQ (5).
+ * web agenda and desktop app block, the pricing teaser, the assistant section
+ * (its walkthrough video and the waitlist) and the FAQ (5).
  */
 
-import { Crown, Gift, Sparkles, Volume2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, Crown, Download, Gift, LayoutDashboard, ListChecks, Monitor, Sparkles, Users, Video, Volume2 } from "lucide-react";
 import { WaitlistForm } from "@/components/forms/Forms";
 import { Reveal } from "@/components/motion";
 import { CheckList, Headline, Tag } from "@/components/page/blocks";
 import { FaqAccordion, type FaqItem } from "@/components/page/FaqAccordion";
 import { SummaryScreen } from "@/components/phone/flows";
 import { PhoneShot } from "@/components/phone/PhoneShot";
-import { useT } from "@/lib/language";
+import { useHref, useT } from "@/lib/language";
+import { siteConfig } from "@/lib/site";
 
 /* ---------- daily briefing ---------- */
 
@@ -46,6 +48,103 @@ export function Briefing() {
             <div className="relative mt-5">
               <Tag>{b.androidOnly}</Tag>
             </div>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- web agenda and desktop app ---------- */
+
+/**
+ * The same account on a computer: the web agenda in the browser, or installed
+ * as a desktop app. The window is a drawing of the agenda, not a screenshot.
+ */
+export function OnYourComputer() {
+  const t = useT();
+  const href = useHref();
+  const c = t.computer;
+  const w = c.window;
+  const navIcons = [LayoutDashboard, Users, CalendarDays, ListChecks];
+  return (
+    <section id="computer" aria-labelledby="computer-title" className="relative overflow-x-clip py-14 sm:py-[4.5rem]">
+      <div className="container-page">
+        <div className="mx-auto grid max-w-[1000px] items-center gap-12 md:grid-cols-2 md:gap-16">
+          <Reveal className="relative">
+            <div
+              aria-hidden
+              className="absolute top-1/2 left-1/2 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(79,141,249,0.16),transparent)] blur-2xl"
+            />
+            {/* the agenda in its own window */}
+            <div aria-hidden className="relative overflow-hidden rounded-2xl border border-white/10 bg-panel shadow-[0_30px_80px_rgba(0,0,0,0.45)]">
+              <div className="flex items-center gap-2 border-b border-white/[0.07] px-3.5 py-2.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+                <span className="ml-2 min-w-0 flex-1 truncate text-[0.72rem] font-medium text-white/60">{w.title}</span>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/12 px-2 py-0.5 text-[0.64rem] font-medium text-white/70">
+                  <Download className="h-3 w-3" />
+                  {w.install}
+                </span>
+              </div>
+              <div className="grid grid-cols-[112px_minmax(0,1fr)] sm:grid-cols-[128px_minmax(0,1fr)]">
+                <ul className="space-y-1 border-r border-white/[0.07] p-2.5">
+                  {w.nav.map((label, i) => {
+                    const Icon = navIcons[i];
+                    return (
+                      <li key={label} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-[0.72rem] ${i === 0 ? "bg-white/[0.08] font-medium text-white" : "text-white/55"}`}>
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <span className="min-w-0 truncate">{label}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="min-w-0 space-y-2.5 p-3">
+                  <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5">
+                    <p className="text-[0.62rem] font-semibold tracking-[0.1em] text-white/50 uppercase">{w.next}</p>
+                    <p className="mt-0.5 truncate text-[0.84rem] font-semibold text-white">{w.rows[0].title}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className="text-[0.7rem] text-white/60">{w.startsIn}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#1f9d55] px-2 py-0.5 text-[0.66rem] font-semibold text-[#fff]">
+                        <Video className="h-3 w-3" />
+                        {w.join}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5">
+                    <p className="text-[0.62rem] font-semibold tracking-[0.1em] text-white/50 uppercase">{w.today}</p>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {w.rows.map((row) => (
+                        <li key={row.time} className="flex items-baseline gap-2.5 text-[0.74rem]">
+                          <span className="w-9 shrink-0 text-white/50 tabular-nums">{row.time}</span>
+                          <span className="min-w-0 truncate text-white/85">{row.title}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+          <Reveal delay={0.1} className="text-center md:text-left">
+            <p className="eyebrow flex items-center justify-center gap-2 md:justify-start">
+              <Monitor className="h-4 w-4 text-[#4f8df9]" aria-hidden />
+              {c.eyebrow}
+            </p>
+            <Headline id="computer-title" line1={c.line1} line2={c.line2} className="mt-3" />
+            <p className="mx-auto mt-4 max-w-md text-[0.98rem] leading-relaxed text-white/60 md:mx-0">{c.body}</p>
+            <CheckList items={c.points} className="mx-auto mt-6 w-fit text-left md:mx-0" />
+            {siteConfig.agendaOpen && (
+              <Link
+                href={href("/app")}
+                className="mt-7 inline-flex h-11 items-center gap-2 rounded-xl bg-inverse px-5 text-[0.88rem] font-medium text-on-inverse transition hover:bg-inverse-hover"
+              >
+                {c.open}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            )}
+            <p className="mt-3 text-[0.8rem] text-white/45">{c.note}</p>
           </Reveal>
         </div>
       </div>

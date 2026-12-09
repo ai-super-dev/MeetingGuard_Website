@@ -4,6 +4,9 @@
  * - a meeting rings when it is scheduled, not deleted and not all-day;
  * - at its own alert times, or else the user's default ones (minutes before);
  * - with its own intensity, else the one for imported meetings, else the default;
+ * - a meeting at a real address with a travel time rings once more, that long
+ *   before the start: "Time to leave" (app 1.7.1);
+ * - "Stop reminders" silences what is left for one meeting date (app 1.7.1);
  * - each date of a series rings on its own; cancelled dates never ring;
  * - nothing rings while meeting alerts are off in the alert settings.
  * The web rings only while an agenda page is open, so an alert whose time
@@ -12,6 +15,7 @@
  * Pure: no browser APIs here.
  */
 
+import { directionsAddress } from "./directions";
 import { findOccurrence, occurrences } from "./recurrence";
 import { MINUTE } from "./time";
 import type { AlertIntensity, Meeting, Occurrence, Preferences } from "./types";
@@ -39,10 +43,15 @@ export type DueAlert = {
   intensity: AlertIntensity;
   /** Minutes before the start; null for a snooze. */
   offset: number | null;
+  /** This is the "time to leave" reminder. */
+  leaveBy: boolean;
 };
 
 /** A snoozed alert, kept in this browser until it rings. */
-export type Snooze = { id: string; meetingId: string; key: string; fireAt: number };
+export type Snooze = { id: string; meetingId: string; key: string; fireAt: number; leaveBy?: boolean };
+
+/** The key of one meeting date in "Stop reminders": the meeting and its start, so a meeting moved to another time rings again. */
+export const stopKey = (meetingId: string, start: number) => `${meetingId}|${start}`;
 
 export function isAlertEligible(m: Meeting) {
   return m.deletedAt === null && m.status === "scheduled" && !m.allDay && Number.isFinite(Date.parse(m.startAt));
@@ -54,10 +63,22 @@ export function alertIntensityOf(m: Pick<Meeting, "alertIntensity" | "source">, 
   return prefs.alertIntensity;
 }
 
-/** The alert times of a meeting in minutes before the start, largest first. */
-export function alertOffsetsOf(m: Pick<Meeting, "customAlertTimes">, prefs: Pick<Preferences, "defaultAlertTimes">) {
+/**
+ * The travel minutes of the meeting's "time to leave" reminder, or null when it
+ * gets none: no real address, or no travel time (the meeting's own, else the
+ * user's default). As the app's leaveReminderMinutes.
+ */
+export function leaveReminderMinutes(m: Pick<Meeting, "location" | "travelMinutes">, prefs: Pick<Preferences, "defaultTravelMinutes">): number | null {
+  if (directionsAddress(m.location) === null) return null;
+  const minutes = m.travelMinutes ?? prefs.defaultTravelMinutes;
+  return Number.isInteger(minutes) && minutes > 0 ? minutes : null;
+}
+
+/** The alert times of a meeting in minutes before the start, largest first, the "time to leave" one included. */
+export function alertOffsetsOf(m: Pick<Meeting, "customAlertTimes" | "location" | "travelMinutes">, prefs: Pick<Preferences, "defaultAlertTimes" | "defaultTravelMinutes">) {
   const source = m.customAlertTimes ?? prefs.defaultAlertTimes;
-  return [...new Set(source.filter((v) => Number.isInteger(v) && v >= 0))].sort((a, b) => b - a);
+  const leave = leaveReminderMinutes(m, prefs);
+  return [...new Set([...source, ...(leave !== null ? [leave] : [])].filter((v) => Number.isInteger(v) && v >= 0))].sort((a, b) => b - a);
 }
 
 // with its time, as in the app: a meeting moved to another time gets new alerts, not ones already answered
@@ -75,6 +96,8 @@ export function planAlerts(meetings: readonly Meeting[], prefs: Preferences, fro
     const offsets = alertOffsetsOf(m, prefs);
     if (!offsets.length) continue;
     const intensity = alertIntensityOf(m, prefs);
+    // an alert time equal to the travel time is that one reminder, as in the app
+    const leave = leaveReminderMinutes(m, prefs);
     // a meeting that starts up to its largest alert time after `to` can still ring before it
     const occs: Occurrence[] = occurrences(m, new Date(from), new Date(to + offsets[0] * MINUTE));
     for (const o of occs) {
@@ -82,7 +105,7 @@ export function planAlerts(meetings: readonly Meeting[], prefs: Preferences, fro
       for (const offset of offsets) {
         const fireAt = start - offset * MINUTE;
         if (fireAt < from || fireAt >= to) continue;
-        out.push({ id: alertId(m.id, o.key, offset, fireAt), meetingId: m.id, key: o.key, fireAt, start, end: o.end.getTime(), title: o.title, intensity, offset });
+        out.push({ id: alertId(m.id, o.key, offset, fireAt), meetingId: m.id, key: o.key, fireAt, start, end: o.end.getTime(), title: o.title, intensity, offset, leaveBy: offset === leave });
       }
     }
   }
@@ -95,7 +118,7 @@ export function snoozeAlert(s: Snooze, meetings: readonly Meeting[], prefs: Pref
   if (!m || !isAlertEligible(m) || !prefs.alertEnabled) return null;
   const o = findOccurrence(m, s.key);
   if (!o) return null;
-  return { id: s.id, meetingId: m.id, key: s.key, fireAt: s.fireAt, start: o.start.getTime(), end: o.end.getTime(), title: o.title, intensity: alertIntensityOf(m, prefs), offset: null };
+  return { id: s.id, meetingId: m.id, key: s.key, fireAt: s.fireAt, start: o.start.getTime(), end: o.end.getTime(), title: o.title, intensity: alertIntensityOf(m, prefs), offset: null, leaveBy: s.leaveBy === true };
 }
 
 export type DueResult = {

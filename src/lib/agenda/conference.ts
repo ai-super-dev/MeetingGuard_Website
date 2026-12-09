@@ -5,7 +5,9 @@
  * provider.
  *
  * - Google Meet: Google Calendar creates it when the meeting syncs there.
- * - Microsoft Teams: Outlook creates it when a one-off meeting is first synced.
+ * - Microsoft Teams: Outlook creates it when the meeting syncs there, a repeating
+ *   one too (the app sends a series as one Outlook series). When Outlook attached
+ *   no link, the next edit asks again.
  * - Zoom: the app's server function creates it right after saving, when the
  *   Zoom integration is set up (store.ts asks the server).
  * - Online meeting: only a pasted link.
@@ -48,11 +50,9 @@ function providerMode(provider: "none" | ConferenceProvider, s: LinkState): { mo
 /** How an empty link behaves for this provider and meeting. */
 export function conferenceMode(provider: "none" | ConferenceProvider, s: LinkState, target: LinkTarget) {
   const result = providerMode(provider, s);
-  // Google never receives phone-calendar or Outlook meetings; Outlook never receives imported or repeating ones
+  // Google never receives phone-calendar or Outlook meetings; Outlook never receives Google or phone-calendar ones
   if (result.mode === "auto_google" && (target.source === "device" || target.source === "outlook")) return { mode: "paste" as const, state: null };
-  if (result.mode === "auto_outlook" && (target.source === "google" || target.source === "device" || target.recurring)) return { mode: "paste" as const, state: null };
-  // Outlook only adds a Teams link when the event is first created
-  if (result.mode === "auto_outlook" && target.outlookEventId) return { mode: "paste" as const, state: null };
+  if (result.mode === "auto_outlook" && (target.source === "google" || target.source === "device")) return { mode: "paste" as const, state: null };
   return result;
 }
 
@@ -87,7 +87,7 @@ export type CardInfo = "meetPending" | "meetNeedsCalendar" | "teamsPending" | "t
 export function cardInfo(m: Pick<Meeting, "conference" | "source" | "recurrence" | "external">, s: LinkState): CardInfo {
   if (!m.conference) return "noLink";
   const target = { source: m.source, recurring: m.recurrence !== null };
-  if (m.conference.provider === "teams" && s.outlook && m.external.outlookEventId && !target.recurring && m.source !== "google" && m.source !== "device") return "teamsLinkTooLate";
+  if (m.conference.provider === "teams" && s.outlook && m.external.outlookEventId && m.source !== "google" && m.source !== "device") return "teamsLinkTooLate";
   const { mode, state } = conferenceMode(m.conference.provider, s, target);
   if (mode === "auto_google") return state === "ready" ? "meetPending" : "meetNeedsCalendar";
   if (mode === "auto_outlook") return "teamsPending";

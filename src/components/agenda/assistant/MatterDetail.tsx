@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { ArrowLeft, CalendarCheck, CircleCheck, Copy, MailPlus, PauseCircle, PlayCircle, Trash2, XCircle } from "lucide-react";
 import { useAs } from "@/lib/agenda/assistantI18n";
 import {
@@ -26,6 +27,8 @@ import {
   type MatterPage,
   type Proposal,
 } from "@/lib/agenda/matters";
+import { dayKey } from "@/lib/agenda/time";
+import { useHref } from "@/lib/language";
 import { Button, Spinner, useToast } from "../ui";
 import { AskPanel } from "./AskPanel";
 import { ConfirmDialog, EmailView, LineBox, Note, Panel, TextBox, useRunner } from "./shared";
@@ -115,17 +118,25 @@ function Loaded({
   onNewMatter: (text: string) => void;
 }) {
   const t = useAs();
+  const href = useHref();
   const toast = useToast();
   const { busy, run } = useRunner<Busy>();
   const [asking, setAsking] = useState<"cancel" | "delete" | "finish" | null>(null);
   /** "Other time" on a time card: the card whose time the owner answers with another one. */
   const [otherTimeCard, setOtherTimeFor] = useState<string | null>(null);
-  // only while that card still waits (it may have been decided in the app meanwhile)
-  const otherTimeFor = otherTimeCard && page.approvals.some((card) => card.id === otherTimeCard) ? otherTimeCard : null;
   const m = page.matter;
   const id = m.id;
   const running = isRunning(m.status);
+  const active = m.status === "active";
+  // as in the app: only cards that still wait count, and a matter that ended shows no decisions
+  // (they can no longer be carried out); a paused one shows them, to decide once it is resumed
+  const cards = running ? page.approvals.filter((card) => card.status === "pending") : [];
+  // only while that card still waits (it may have been decided in the app meanwhile)
+  const otherTimeFor = active && otherTimeCard && cards.some((card) => card.id === otherTimeCard) ? otherTimeCard : null;
   const contact = m.contacts[0] || t.contact.someone;
+  // "See in calendar": the web calendar on the meeting's day, with the meeting open when its record is known
+  const meetingDay = m.meeting && Number.isFinite(Date.parse(m.meeting.start)) ? dayKey(new Date(m.meeting.start), zone) : null;
+  const calendarLink = meetingDay ? `${href("/app/calendar")}?view=day&date=${meetingDay}${item?.meetingId ? `&open=${encodeURIComponent(item.meetingId)}` : ""}` : null;
 
   /**
    * A decision the server did not take: decided the other way elsewhere (it
@@ -165,6 +176,11 @@ function Loaded({
           if (result.outcome === "sent") toast(t.page.sent);
           else if (result.outcome === "sending") toast(t.page.sending);
           else if (result.outcome === "unknown") toast(t.page.unknown);
+          // "Booked" / "Moved" only when the server did it (as in the app; it refuses with the reason otherwise)
+          else if (action === "approve" && card.kind === "time_proposal" && card.slot) {
+            if (MOVABLE.has(card.reason)) toast(t.page.moved);
+            else if (BOOKABLE.has(card.reason)) toast(t.page.booked);
+          }
         });
       await reload();
     });
@@ -245,14 +261,21 @@ function Loaded({
         <h2 className="text-[1.35rem] leading-snug font-semibold tracking-[-0.015em] break-words">{m.title}</h2>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className={`rounded-full px-2.5 py-0.5 text-[0.75rem] font-semibold ${statusTone}`}>{t.status[m.status]}</span>
-          {page.approvals.length > 0 && <span className="rounded-full bg-warm/12 px-2.5 py-0.5 text-[0.75rem] font-semibold text-warm">{t.page.needYou(page.approvals.length)}</span>}
+          {cards.length > 0 && <span className="rounded-full bg-warm/12 px-2.5 py-0.5 text-[0.75rem] font-semibold text-warm">{t.page.needYou(cards.length)}</span>}
         </div>
       </header>
 
       {m.meeting && (
-        <Note tone="info" className="flex items-center gap-2">
-          <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden />
-          {t.page.meetingBooked(formatWhen(m.meeting.start, lang, zone))}
+        <Note tone="info" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden />
+            {t.page.meetingBooked(formatWhen(m.meeting.start, lang, zone))}
+          </span>
+          {calendarLink && (
+            <Link href={calendarLink} className="shrink-0 rounded-md text-[0.84rem] font-medium whitespace-nowrap text-white underline underline-offset-2 hover:text-white/80">
+              {t.page.seeCalendar}
+            </Link>
+          )}
         </Note>
       )}
       {page.firstSend?.state === "failed" && (
@@ -270,29 +293,34 @@ function Loaded({
           </div>
         </Note>
       )}
-      {page.firstSend?.state === "unknown" && <Note tone="warning">{t.page.firstUnknown}</Note>}
+      {/* "your copy shows whether it arrived" only with a copy, and not when the address refused the email (as in the app) */}
+      {page.firstSend?.state === "unknown" && <Note tone="warning">{item?.copy && !item.firstSendInactive ? t.page.firstUnknown : t.page.firstUnknownNoCopy}</Note>}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
         {/* what needs the owner, then the emails */}
         <div className="min-w-0 space-y-4">
           <Panel title={t.page.cardsTitle}>
-            {page.approvals.length === 0 ? (
+            {cards.length === 0 ? (
               <p className="text-[0.88rem] text-white/55">{t.page.noCards}</p>
             ) : (
-              <ul className="space-y-3">
-                {page.approvals.map((card) => (
-                  <CardItem
-                    key={card.id}
-                    card={card}
-                    busy={busy}
-                    lang={lang}
-                    zone={zone}
-                    onDecide={(action) => void decideCard(card, action)}
-                    // "Other time" writes to the contact, which only an active matter can do
-                    onOtherTime={m.status === "active" ? () => setOtherTimeFor(card.id) : undefined}
-                  />
-                ))}
-              </ul>
+              <>
+                {/* a paused matter decides nothing: its cards say so, and show no buttons */}
+                {!active && <p className="mb-3 text-[0.84rem] text-white/60">{t.page.pausedCards}</p>}
+                <ul className="space-y-3">
+                  {cards.map((card) => (
+                    <CardItem
+                      key={card.id}
+                      card={card}
+                      active={active}
+                      busy={busy}
+                      lang={lang}
+                      zone={zone}
+                      onDecide={(action) => void decideCard(card, action)}
+                      onOtherTime={() => setOtherTimeFor(card.id)}
+                    />
+                  ))}
+                </ul>
+              </>
             )}
           </Panel>
 
@@ -318,7 +346,7 @@ function Loaded({
             </Panel>
           )}
 
-          <Thread emails={emails} bounced={item?.bounced ?? []} purged={!!item?.purgedAt} lang={lang} zone={zone} />
+          <Thread emails={emails} bounced={item?.bounced ?? []} purged={!!item?.purgedAt} contacts={item?.contactList ?? []} lang={lang} zone={zone} />
         </div>
 
         {/* what the owner can do, and what happened */}
@@ -445,10 +473,12 @@ function Loaded({
  * and its choices. A time that can be booked also offers "Other time" (write
  * to them asking for another one). A time proposed while a meeting is booked
  * moves that meeting when approved. A card with a day and no clock time names
- * the day the assistant understood.
+ * the day the assistant understood. On a matter that is not active (paused)
+ * the card is shown without its choices: nothing is sent, booked or marked.
  */
 function CardItem({
   card,
+  active,
   busy,
   lang,
   zone,
@@ -456,6 +486,8 @@ function CardItem({
   onOtherTime,
 }: {
   card: Card;
+  /** The matter is active: only then does the card offer its choices. */
+  active: boolean;
   busy: string | null;
   lang: Lang;
   zone: string;
@@ -479,7 +511,8 @@ function CardItem({
         : (t.card.kind[card.kind] ?? t.card.kind.other);
   // a day without a clock time: the reason speaks of the day, and the day is shown
   const dayOnly = card.kind === "time_proposal" && !card.slot && !!card.day;
-  const reason = card.reason ? ((dayOnly && t.card.reasonDay[card.reason]) || t.card.reason[card.reason]) : undefined;
+  // the limit wording that fits an email waiting to be sent (as in the app)
+  const reason = card.reason ? ((dayOnly && t.card.reasonDay[card.reason]) || (card.kind === "reply_draft" && t.card.reasonDraft[card.reason]) || t.card.reason[card.reason]) : undefined;
   // its last send failed and it waits again (its reason says so itself when that is why it is here)
   const sendFailed = card.kind === "reply_draft" && card.sendOutcome === "failed" && card.reason !== "send_failed";
   return (
@@ -506,21 +539,23 @@ function CardItem({
         </div>
       )}
       {info && NO_REPLY_KINDS.has(card.kind) && <p className="mt-2 text-[0.8rem] text-white/55">{t.card.noReply}</p>}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant={info ? "secondary" : "primary"} onClick={() => onDecide("approve")} busy={busy === `approve-${card.id}`} disabled={busy !== null}>
-          {info ? t.card.markRead : t.card.approve[verb]}
-        </Button>
-        {book && onOtherTime && (
-          <Button onClick={onOtherTime} disabled={busy !== null}>
-            {t.card.otherTime}
+      {active && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant={info ? "secondary" : "primary"} onClick={() => onDecide("approve")} busy={busy === `approve-${card.id}`} disabled={busy !== null}>
+            {info ? t.card.markRead : t.card.approve[verb]}
           </Button>
-        )}
-        {!info && (
-          <Button onClick={() => onDecide("decline")} busy={busy === `decline-${card.id}`} disabled={busy !== null}>
-            {t.card.decline[verb]}
-          </Button>
-        )}
-      </div>
+          {book && onOtherTime && (
+            <Button onClick={onOtherTime} disabled={busy !== null}>
+              {t.card.otherTime}
+            </Button>
+          )}
+          {!info && (
+            <Button onClick={() => onDecide("decline")} busy={busy === `decline-${card.id}`} disabled={busy !== null}>
+              {t.card.decline[verb]}
+            </Button>
+          )}
+        </div>
+      )}
     </li>
   );
 }

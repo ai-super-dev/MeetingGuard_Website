@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  BellOff,
   BellRing,
   CalendarDays,
   Check,
@@ -19,7 +20,9 @@ import {
   ListChecks,
   Loader2,
   Lock,
+  MapPin,
   Mic,
+  Navigation,
   Reply,
   Smartphone,
   Volume2,
@@ -990,6 +993,101 @@ function DebriefVisual() {
   );
 }
 
+/* ---------- directions and time to leave (app 1.7.1) ---------- */
+
+/** A meeting at an address: its travel time, then the "time to leave" reminder with the Directions button. */
+function DirectionsVisual() {
+  const t = useT();
+  const v = t.features.visuals;
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.4 });
+  const phase = useCycle(3, 2200, inView); // 0 the meeting · 1 time to leave · 2 Directions pressed
+  return (
+    <div ref={ref} className="w-full max-w-[320px]">
+      <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="min-w-0 truncate text-[0.82rem] font-medium text-white/90">{v.visit}</p>
+          <p className="shrink-0 text-[0.7rem] text-white/55">{v.visitWhen}</p>
+        </div>
+        <p className="mt-1.5 flex items-center gap-1.5 text-[0.74rem] text-white/60">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#34d399]" aria-hidden />
+          <span className="min-w-0 truncate">{v.visitAddress}</span>
+        </p>
+        <p className="mt-2 inline-flex items-center rounded-full bg-white/[0.06] px-2 py-0.5 text-[0.65rem] text-white/55">{v.travel}</p>
+      </div>
+      <div className="mt-2 h-[52px]">
+        <AnimatePresence initial={false}>
+          {phase >= 1 && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4 }}
+              className="flex items-center gap-2.5 rounded-xl border border-[#34d399]/35 bg-[#34d399]/[0.07] px-3 py-2"
+            >
+              <BellRing className="h-4 w-4 shrink-0 text-[#34d399]" aria-hidden />
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[0.78rem] font-medium text-white/90">{v.leaveTitle}</span>
+                <span className="block truncate text-[0.68rem] text-white/55">{v.leaveBody}</span>
+              </span>
+              <span
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[0.7rem] font-semibold transition-colors duration-500 ${phase === 2 ? "bg-[#34d399] text-on-inverse" : "border border-[#34d399]/50 text-[#6ee7b7]"}`}
+              >
+                <Navigation className="h-3 w-3" aria-hidden />
+                {v.directions}
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- stop reminders (app 1.7.1) ---------- */
+
+/** One meeting's reminders ring one by one, until Stop reminders silences the rest. */
+function StopVisual() {
+  const t = useT();
+  const v = t.features.visuals;
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.4 });
+  const phase = useCycle(3, 2000, inView); // 0 the first one rang · 1 Stop reminders · 2 the rest are silent
+  const stopped = phase === 2;
+  return (
+    <div ref={ref} className="w-full max-w-[320px]">
+      <div className="flex flex-wrap justify-center gap-2">
+        {v.reminders.map((label, i) => {
+          const rang = i === 0;
+          const off = stopped && !rang;
+          return (
+            <span
+              key={label}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.72rem] transition-colors duration-500 ${
+                off ? "border-white/[0.07] text-white/30 line-through" : rang ? "border-white/[0.07] bg-white/[0.03] text-white/45" : "border-[#e5484d]/40 bg-[#e5484d]/[0.08] text-white/85"
+              }`}
+            >
+              {off ? <BellOff className="h-3 w-3" aria-hidden /> : rang ? <Check className="h-3 w-3" aria-hidden /> : <Bell className="h-3 w-3 text-[#f47d84]" aria-hidden />}
+              {label}
+            </span>
+          );
+        })}
+      </div>
+      <div className="mt-4 flex h-[52px] flex-col items-center">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.76rem] font-semibold transition-colors duration-500 ${
+            phase >= 1 ? "bg-white/90 text-on-inverse" : "border border-white/20 text-white/75"
+          }`}
+        >
+          <BellOff className="h-3.5 w-3.5" aria-hidden />
+          {v.stop}
+        </span>
+        <p className={`mt-2 text-[0.7rem] text-white/55 transition-opacity duration-500 ${stopped ? "opacity-100" : "opacity-0"}`}>{v.stopped}</p>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- section ---------- */
 
 export function Features() {
@@ -1008,12 +1106,15 @@ export function Features() {
         </Reveal>
 
         {/*
-          wide: half-width tiles in pairs (two-way task sync high up, beside the meeting links,
-          then notes and files beside the debrief), and last the voice tile beside two small ones
+          wide: half-width tiles in pairs (the app 1.7.1 pair right under the alarms, two-way task
+          sync beside the meeting links, then notes and files beside the debrief), and last the
+          voice tile beside two small ones
         */}
         <div className="mx-auto mt-14 grid max-w-[1080px] gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Tile slug="whatsapp" className="md:col-span-2" {...f.tiles.whatsapp} visual={<WhatsAppVisual />} />
           <Tile slug="alarms" className="md:col-span-2" {...f.tiles.alarms} visual={<AlarmVisual />} delay={0.05} />
+          <Tile slug="directions" className="md:col-span-2" {...f.tiles.directions} visual={<DirectionsVisual />} delay={0.05} />
+          <Tile slug="stop-reminders" className="md:col-span-2" {...f.tiles["stop-reminders"]} visual={<StopVisual />} delay={0.1} />
           <Tile slug="integrations" className="md:col-span-2" {...f.tiles.integrations} visual={<TaskSyncVisual />} delay={0.05} />
           <Tile slug="meeting-links" className="md:col-span-2" {...f.tiles["meeting-links"]} visual={<LinksVisual />} delay={0.1} />
           <Tile slug="notes" className="md:col-span-2" {...f.tiles.notes} visual={<NotesVisual />} delay={0.05} />

@@ -2,14 +2,16 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, BarChart3, CalendarDays, CalendarPlus, CheckCircle2, ChevronRight, Clock, Hourglass, Info, Lightbulb, ListPlus, MapPin, SquareCheck, Video } from "lucide-react";
+import { AlertCircle, ArrowRight, BarChart3, Bot, CalendarCheck, PauseCircle, Plus, Send, CalendarDays, CalendarPlus, CheckCircle2, ChevronRight, Clock, Hourglass, Info, Lightbulb, ListPlus, MapPin, Navigation, SquareCheck, Video } from "lucide-react";
 import { AgendaFrame } from "@/components/agenda/Frame";
 import { suggestedTime, useMeetingFlows } from "@/components/agenda/MeetingFlows";
 import { TaskEditor, type TaskDraft } from "@/components/agenda/TaskDialogs";
 import { Button, TaskCheck, TONES, useToast } from "@/components/agenda/ui";
+import { directionsAddress, directionsUrl } from "@/lib/agenda/directions";
 import { barFraction, countdownTo, dayPeriodOf, dueNow, findNowAndNext, firstNameOf, isOverdue, todayTimeline, weekSummary, type TimelineItem, type WeekSummary } from "@/lib/agenda/dashboard";
 import { useNow } from "@/lib/agenda/hooks";
 import { useA } from "@/lib/agenda/i18n";
+import { assistantShown, formatWhen, isRunning, useMatterList, type MatterItem } from "@/lib/agenda/matters";
 import { expandAll } from "@/lib/agenda/recurrence";
 import { displayZone, joinUrl, setTaskDone, useAgenda } from "@/lib/agenda/store";
 import { addDays, dayKey, dayStart, daysBetween, fmtDay, fmtDuration, fmtRange, fmtTime, fromZoned, LOCALE, zoned } from "@/lib/agenda/time";
@@ -32,6 +34,7 @@ export function DashboardPage() {
 /** Rendered once the agenda has loaded in the browser. */
 function Dashboard() {
   const s = useAgenda();
+  const lang = useLang();
   const now = useNow();
   const zone = displayZone(s);
   const today = dayKey(new Date(now), zone);
@@ -50,7 +53,7 @@ function Dashboard() {
     [s.meetings, today, zone],
   );
   const timeline = useMemo(() => todayTimeline(occs, today, zone, now), [occs, today, zone, now]);
-  const week = useMemo(() => weekSummary(occs, today, zone, now), [occs, today, zone, now]);
+  const week = useMemo(() => weekSummary(occs, today, zone, now, lang), [occs, today, zone, now, lang]);
 
   const newMeeting = () => flows.newMeeting(today, suggestedTime(today, today, now, zone));
   const details = (o: Occurrence) => flows.details({ id: o.meeting.id, key: o.key });
@@ -65,6 +68,8 @@ function Dashboard() {
         <NowAndNext occs={occs} zone={zone} onDetails={details} />
         <QuickActions onNewMeeting={newMeeting} onNewTask={() => setTask({})} />
       </div>
+
+      {assistantShown() && <RequestsCard zone={zone} />}
 
       <TasksCard today={today} now={now} zone={zone} onOpen={(t) => setTask({ id: t.id })} onNew={() => setTask({})} />
       <Today items={timeline} zone={zone} onOpen={details} onNew={newMeeting} />
@@ -176,6 +181,8 @@ function MeetingBlock({ occurrence: o, kind, now, zone, onDetails }: { occurrenc
   const d = a.dashboard;
   const link = joinUrl(o.meeting);
   const address = o.meeting.location?.address?.trim();
+  // as in the app: Directions for a meeting at a real address that has no join link
+  const directionsTo = link ? null : directionsAddress(o.meeting.location);
 
   const left = countdownTo(kind === "current" ? o.end.getTime() : o.start.getTime(), now);
   const label = kind === "current" ? d.endsIn : left.kind === "now" ? d.startingNow : left.kind === "relative" ? d.starts : d.startsIn;
@@ -217,6 +224,19 @@ function MeetingBlock({ occurrence: o, kind, now, zone, onDetails }: { occurrenc
               {d.join}
             </a>
           )}
+          {directionsTo && (
+            <a
+              href={directionsUrl(directionsTo)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={a.details.directionsTo(directionsTo)}
+              data-directions
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[0.82rem] font-medium transition ${TONES.meeting}`}
+            >
+              <Navigation className="h-4 w-4" aria-hidden />
+              {a.details.directions}
+            </a>
+          )}
           <Button variant="detail" onClick={() => onDetails(o)} aria-label={d.detailsA11y(o.title)} className="h-9! px-3! text-[0.82rem]!">
             {d.details}
           </Button>
@@ -256,13 +276,89 @@ function MeetingBlock({ occurrence: o, kind, now, zone, onDetails }: { occurrenc
               {d.join}
             </a>
           )}
-          <Button variant="detail" onClick={() => onDetails(o)} aria-label={d.detailsA11y(o.title)} className={link ? "" : "col-span-2 sm:col-span-1"}>
+          {directionsTo && (
+            <a
+              href={directionsUrl(directionsTo)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={a.details.directionsTo(directionsTo)}
+              data-directions
+              className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-[0.88rem] font-medium transition ${TONES.meeting}`}
+            >
+              <Navigation className="h-4 w-4" aria-hidden />
+              {a.details.directions}
+            </a>
+          )}
+          <Button variant="detail" onClick={() => onDetails(o)} aria-label={d.detailsA11y(o.title)} className={link || directionsTo ? "" : "col-span-2 sm:col-span-1"}>
             {d.details}
           </Button>
         </div>
       </div>
     </div>
     </div>
+  );
+}
+
+/* ---------- Requests (the assistant) ---------- */
+
+const MAX_REQUEST_ROWS = 2;
+
+/**
+ * The Requests card, as on the app's home screen: right under the next meeting, only while the
+ * assistant is on and the owner has requests running. One line per request, the ones that need
+ * the owner first; a line opens that request, "New" and "See all" open the assistant.
+ */
+function RequestsCard({ zone }: { zone: string }) {
+  const a = useA();
+  const s = useAgenda();
+  const lang = useLang();
+  const href = useHref();
+  const r = a.dashboard.requests;
+  const list = useMatterList(s.user?.uid);
+  if (list.state !== "ready") return null;
+  const needs = (m: MatterItem) => m.pendingApprovals > 0;
+  const open = list.value.filter((m) => isRunning(m.status)).sort((x, y) => Number(needs(y)) - Number(needs(x)) || y.updatedAt.localeCompare(x.updatedAt));
+  if (open.length === 0) return null;
+  const home = href("/app/assistant");
+  const box = "grid h-9 w-9 shrink-0 place-items-center rounded-xl [&>svg]:h-[18px] [&>svg]:w-[18px]";
+  return (
+    <section aria-labelledby="dash-requests" data-requests-card className="surface overflow-hidden rounded-2xl">
+      <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3 sm:px-5">
+        <span aria-hidden className="text-white/60 [&>svg]:h-[18px] [&>svg]:w-[18px]">
+          <Bot />
+        </span>
+        <h2 id="dash-requests" className="min-w-0 flex-1 text-[0.98rem] font-semibold">
+          {r.title}
+        </h2>
+        <Link href={home} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[0.8rem] font-medium text-white/75 transition-colors hover:bg-white/[0.06] hover:text-white">
+          <Plus className="h-4 w-4" aria-hidden />
+          {r.add}
+        </Link>
+      </div>
+      <ul className="divide-y divide-white/[0.06]">
+        {open.slice(0, MAX_REQUEST_ROWS).map((m) => {
+          const sub = needs(m) ? r.needsYou(m.pendingApprovals) : m.meeting ? r.meeting(formatWhen(m.meeting.start, lang, zone)) : m.status === "paused" ? r.paused : r.running;
+          return (
+            <li key={m.id}>
+              <Link href={`${home}?m=${encodeURIComponent(m.id)}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.035] sm:px-5">
+                <span aria-hidden className={`${box} ${needs(m) ? "bg-warm/12 text-warm" : "bg-white/[0.06] text-white/60"}`}>
+                  {needs(m) ? <AlertCircle /> : m.meeting ? <CalendarCheck /> : m.status === "paused" ? <PauseCircle /> : <Send />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[0.9rem] font-medium">{m.title || "-"}</span>
+                  <span className={`mt-0.5 block truncate text-[0.78rem] ${needs(m) ? "text-warm" : "text-white/50"}`}>{sub}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-white/40" aria-hidden />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <Link href={home} className="flex items-center gap-1.5 border-t border-white/[0.06] px-4 py-3 text-[0.85rem] font-medium text-white/80 transition-colors hover:text-white sm:px-5">
+        {r.seeAll(open.length)}
+        <ArrowRight className="h-4 w-4" aria-hidden />
+      </Link>
+    </section>
   );
 }
 

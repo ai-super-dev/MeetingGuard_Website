@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, ChevronDown, Forward, Loader2, Paperclip } from "lucide-react";
 import { useAs } from "@/lib/agenda/assistantI18n";
-import { formatWhen, splitQuoted, type Lang, type Loaded, type MatterEmail } from "@/lib/agenda/matters";
+import { formatWhen, ownerEmailNote, splitQuoted, type Lang, type Loaded, type MatterEmail } from "@/lib/agenda/matters";
 import { Note, Panel } from "./shared";
 
 /** The newest this many are shown (matters.ts THREAD_MAX). */
@@ -12,10 +12,26 @@ const SHOWN = 150;
 /**
  * Every email of a matter, oldest first, sent and received (A6): who wrote it
  * to whom, the subject, the time and the whole text, whether it went out or
- * bounced, and a note on emails the owner added by forwarding. Older quoted
- * text is folded. Read live from the owner's own records.
+ * bounced, and a note on emails the owner added by forwarding. An email from
+ * the owner's own address says whether it also went to the contacts (as in the
+ * app). Older quoted text is folded. Read live from the owner's own records.
  */
-export function Thread({ emails, bounced, purged, lang, zone }: { emails: Loaded<MatterEmail[]>; bounced: string[]; purged: boolean; lang: Lang; zone: string }) {
+export function Thread({
+  emails,
+  bounced,
+  purged,
+  contacts,
+  lang,
+  zone,
+}: {
+  emails: Loaded<MatterEmail[]>;
+  bounced: string[];
+  purged: boolean;
+  /** The matter's contacts (name and address), to say whom an email of the owner reached. */
+  contacts: { name: string; email: string }[];
+  lang: Lang;
+  zone: string;
+}) {
   const t = useAs();
   return (
     <Panel title={t.thread.title} extra={emails.state === "ready" && emails.value.length > 0 ? <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[0.72rem] text-white/60">{emails.value.length}</span> : undefined}>
@@ -28,7 +44,7 @@ export function Thread({ emails, bounced, purged, lang, zone }: { emails: Loaded
           {emails.value.length >= SHOWN && <p className="mb-3 text-[0.78rem] text-white/45">{t.thread.older(SHOWN)}</p>}
           <ol className="space-y-3">
             {emails.value.map((e) => (
-              <EmailItem key={e.id} email={e} bounced={bounced} lang={lang} zone={zone} />
+              <EmailItem key={e.id} email={e} bounced={bounced} contacts={contacts} lang={lang} zone={zone} />
             ))}
           </ol>
         </>
@@ -37,7 +53,7 @@ export function Thread({ emails, bounced, purged, lang, zone }: { emails: Loaded
   );
 }
 
-function EmailItem({ email: e, bounced, lang, zone }: { email: MatterEmail; bounced: string[]; lang: Lang; zone: string }) {
+function EmailItem({ email: e, bounced, contacts, lang, zone }: { email: MatterEmail; bounced: string[]; contacts: { name: string; email: string }[]; lang: Lang; zone: string }) {
   const t = useAs();
   const [open, setOpen] = useState(false);
   const { body, quoted } = splitQuoted(e.text);
@@ -45,6 +61,8 @@ function EmailItem({ email: e, bounced, lang, zone }: { email: MatterEmail; boun
   // client feedback of December 7: an email from the owner's own address says it came by email
   const fromOwner = !out && e.senderRole === "owner";
   const who = out ? e.from.name || t.thread.assistant : fromOwner ? t.thread.youByEmail : e.from.name || e.from.email;
+  // whether it also went to the contacts (its To and Cc), and that the assistant does not act on it by itself
+  const ownerNote = fromOwner ? ownerEmailNote(e, contacts, lang) : null;
   const notDelivered = out ? [...e.to, ...e.cc].filter((a) => bounced.includes(a.toLowerCase())) : [];
   // "sending" is kept by the server only when it could not confirm the delivery: the label says that
   const state = t.thread.state[e.status];
@@ -84,7 +102,9 @@ function EmailItem({ email: e, bounced, lang, zone }: { email: MatterEmail; boun
           {t.thread.forwarded}
         </p>
       )}
-      {fromOwner && <p className="mt-1.5 text-[0.78rem] text-white/55">{t.thread.ownerEmail}</p>}
+      {ownerNote && (
+        <p className="mt-1.5 text-[0.78rem] text-white/55">{ownerNote.sentToContact ? t.thread.ownerAlsoSent(ownerNote.names) : ownerNote.names ? t.thread.ownerNotSent(ownerNote.names) : t.thread.ownerNotSentNoName}</p>
+      )}
       {e.autoReply && <p className="mt-1.5 text-[0.78rem] text-white/55">{t.thread.autoReply}</p>}
       {notDelivered.map((a) => (
         <p key={a} className="mt-1.5 text-[0.78rem] font-medium text-accent-soft">

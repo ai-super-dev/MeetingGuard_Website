@@ -1,4 +1,4 @@
-import { AlarmClock, ClipboardCheck, ListChecks, MessageCircle, Mic, Paperclip, RefreshCw, Video, Volume2, type LucideIcon } from "lucide-react";
+import { AlarmClock, BellOff, ClipboardCheck, ListChecks, MessageCircle, Mic, Navigation, Paperclip, RefreshCw, Video, Volume2, type LucideIcon } from "lucide-react";
 import type { FeatureSlug } from "@/lib/routes";
 
 /** Neutral icons for the features (no third-party logos). */
@@ -12,6 +12,8 @@ export const featureIcons: Record<FeatureSlug, LucideIcon> = {
   integrations: RefreshCw,
   debrief: ClipboardCheck,
   notes: Paperclip,
+  directions: Navigation,
+  "stop-reminders": BellOff,
 };
 
 /** Accent per feature, used by the home tiles. */
@@ -25,4 +27,6 @@ export const featureAccents: Record<FeatureSlug, string> = {
   integrations: "#4f8cff",
   debrief: "#fb923c",
   notes: "#38bdf8",
+  directions: "#34d399",
+  "stop-reminders": "#94a3b8",
 };
