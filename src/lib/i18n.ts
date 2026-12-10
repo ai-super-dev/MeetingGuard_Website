@@ -24,7 +24,7 @@ export const en = {
   meta: {
     homeTitle: "Meeting Guard AI: never miss a meeting",
     homeDescription:
-      "Meeting Guard AI is the meeting assistant for busy professionals. Say what you need, confirm the card, and a full-screen alarm makes sure you never miss it. For iPhone and Android, in five languages, with a web agenda and a desktop app.",
+      "Meeting Guard AI is the meeting assistant for busy professionals. Say what you need, confirm the card, and a full-screen alarm makes sure you never miss it. For iPhone and Android, in five languages, with a web app and a desktop app.",
   },
 
   header: {
@@ -32,19 +32,21 @@ export const en = {
     primary: "Main",
     openMenu: "Open menu",
     closeMenu: "Close menu",
-    nav: { privacy: "Privacy Policy", terms: "Terms of Service" },
+    nav: { pricing: "Pricing", privacy: "Privacy Policy", terms: "Terms of Service" },
     download: "Download",
     // opens the web agenda (it asks to sign in first)
     signIn: "Sign in",
     // shown when Sign in is clicked while the web agenda is not open yet
-    signInSoon: "The web agenda is coming soon.",
+    signInSoon: "The Meeting Guard AI web app is coming soon.",
     theme: { toLight: "Light theme", toDark: "Dark theme" },
   },
 
   // short names for the legal pages, used by the footer
   pages: {
+    pricing: "Pricing",
     privacy: "Privacy policy",
     terms: "Terms of service",
+    refund: "Refund policy",
     desktop: "Desktop app",
   },
 
@@ -438,7 +440,7 @@ export const en = {
     line2: "on your computer too.",
     body: "Sign in with the same account as the app and your meetings and tasks are already there. Use it in your browser, or install it as a desktop app on Windows and Mac.",
     points: ["Meetings, calendar and tasks on a larger screen", "Changes reach your phone by themselves", "Installs from Chrome or Edge, or with Add to Dock in Safari"],
-    open: "Open the web agenda",
+    open: "Open the web app",
     install: "How to install the desktop app",
     note: "You create your account in the phone app.",
     window: {
@@ -479,8 +481,8 @@ export const en = {
     video: {
       src: "/videos/assistant-walkthrough-en.mp4",
       poster: "/videos/assistant-walkthrough-en.jpg",
-      label: "Walkthrough of the AI executive assistant on the web agenda",
-      note: "A walkthrough on the web agenda, with sample data (1:33).",
+      label: "Walkthrough of the AI executive assistant in the Meeting Guard AI web app",
+      note: "A walkthrough in the Meeting Guard AI web app, with sample data (1:33).",
     },
     points: [
       "It works only inside the limits you confirm for each request.",
@@ -519,7 +521,7 @@ export const es: Dict = {
   meta: {
     homeTitle: "Meeting Guard AI: no te pierdas ninguna reunión",
     homeDescription:
-      "Meeting Guard AI es el asistente de reuniones para profesionales ocupados. Di lo que necesitas, confirma la tarjeta y una alarma a pantalla completa se asegura de que no te lo pierdas. Para iPhone y Android, en cinco idiomas, con agenda web y app de escritorio.",
+      "Meeting Guard AI es el asistente de reuniones para profesionales ocupados. Di lo que necesitas, confirma la tarjeta y una alarma a pantalla completa se asegura de que no te lo pierdas. Para iPhone y Android, en cinco idiomas, con app web y app de escritorio.",
   },
 
   header: {
@@ -527,19 +529,21 @@ export const es: Dict = {
     primary: "Principal",
     openMenu: "Abrir menú",
     closeMenu: "Cerrar menú",
-    nav: { privacy: "Política de privacidad", terms: "Términos del servicio" },
+    nav: { pricing: "Precios", privacy: "Política de privacidad", terms: "Términos del servicio" },
     download: "Descargar",
     // opens the web agenda (it asks to sign in first)
     signIn: "Iniciar sesión",
     // shown when Sign in is clicked while the web agenda is not open yet
-    signInSoon: "La agenda web estará disponible pronto.",
+    signInSoon: "La app web de Meeting Guard AI estará disponible pronto.",
     theme: { toLight: "Tema claro", toDark: "Tema oscuro" },
   },
 
   // short names for the legal pages, used by the footer
   pages: {
+    pricing: "Precios",
     privacy: "Política de privacidad",
     terms: "Términos del servicio",
+    refund: "Política de reembolso",
     desktop: "App de escritorio",
   },
 
@@ -924,7 +928,7 @@ export const es: Dict = {
     line2: "también en tu ordenador.",
     body: "Inicia sesión con la misma cuenta que en la app y tus reuniones y tareas ya están ahí. Úsala en tu navegador o instálala como app de escritorio en Windows y Mac.",
     points: ["Reuniones, calendario y tareas en una pantalla más grande", "Los cambios llegan solos a tu teléfono", "Se instala desde Chrome o Edge, o con Añadir al Dock en Safari"],
-    open: "Abrir la agenda web",
+    open: "Abrir la app web",
     install: "Cómo instalar la app de escritorio",
     note: "Tu cuenta se crea en la app del teléfono.",
     window: {
@@ -964,8 +968,8 @@ export const es: Dict = {
     video: {
       src: "/videos/assistant-walkthrough-es.mp4",
       poster: "/videos/assistant-walkthrough-es.jpg",
-      label: "Recorrido por el asistente ejecutivo de IA en la agenda web",
-      note: "Un recorrido por la agenda web, con datos de ejemplo (1:33).",
+      label: "Recorrido por el asistente ejecutivo de IA en la app web de Meeting Guard AI",
+      note: "Un recorrido por la app web de Meeting Guard AI, con datos de ejemplo (1:33).",
     },
     points: [
       "Solo trabaja dentro de los límites que confirmas para cada encargo.",

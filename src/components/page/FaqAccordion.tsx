@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { Plus } from "lucide-react";
 
 export type FaqItem = { q: string; a: string };
@@ -34,22 +34,20 @@ export function FaqAccordion({ items, defaultOpen = -1 }: { items: readonly FaqI
                 </span>
               </button>
             </h3>
-            <AnimatePresence initial={false}>
-              {isOpen && (
-                <motion.div
-                  id={`${id}-panel`}
-                  role="region"
-                  aria-labelledby={`${id}-button`}
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <div className="px-5 pb-5 text-[0.92rem] leading-relaxed text-white/60 sm:px-7">{item.a}</div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {/* the answer is always in the HTML (search engines read it), folded away until opened */}
+            <motion.div
+              id={`${id}-panel`}
+              role="region"
+              aria-labelledby={`${id}-button`}
+              aria-hidden={!isOpen}
+              inert={!isOpen}
+              initial={false}
+              animate={isOpen ? { height: "auto", opacity: 1 } : { height: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="px-5 pb-5 text-[0.92rem] leading-relaxed text-white/60 sm:px-7">{item.a}</div>
+            </motion.div>
           </div>
         );
       })}

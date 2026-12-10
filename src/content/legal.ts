@@ -1,14 +1,20 @@
 import type { Lang } from "@/lib/routes";
 
 /*
- * The privacy policy, the terms of service and the delete account page.
+ * The privacy policy, the terms of service, the refund policy and the delete
+ * account page.
  * They follow the in-app texts of November 6, 2026 (app 1.6.0), as given in
  * TERMS-UPDATE-FOR-WEBSITE-2026-11-06.md: Part A for the terms, Part B for
  * the privacy policy (the sections it does not list are unchanged from the
  * page of September 28, 2026) and Part C for the delete account page, which
  * Meta requires for the WhatsApp integration and Google Play links to. The
  * privacy policy also has the in-app meeting summaries text of November 16
- * and PRIVACY-FATHOM-FOR-WEBSITE-2026-11-18.md (Postmark kept 45 days). Keep both
+ * and PRIVACY-FATHOM-FOR-WEBSITE-2026-11-18.md (Postmark kept 45 days), and, for
+ * the A10 release, the in-app text of December 7 (LEGAL-UPDATE-FOR-WEBSITE-2026-12-07.md)
+ * with the four Requests additions approved on December 9. For Paddle's
+ * review (M18, docs/v2/M18-WEBSITE-PRICING-REFUND.md of December 9): the
+ * refund policy page, the terms section "Purchases on the web" and the Paddle
+ * item in the privacy policy's list of who we share information with. Keep both
  * languages in step, use plain punctuation only (no dashes as pauses, no
  * ellipsis, no curly quotes), and keep the Limited Use text word for word:
  * Google reads this page when it reviews the app.
@@ -18,7 +24,7 @@ import type { Lang } from "@/lib/routes";
 export type LegalBlock = string | readonly string[];
 /** An empty heading shows the text without a title. */
 export type LegalSection = { heading: string; body: readonly LegalBlock[] };
-export type LegalDocKey = "privacy" | "terms" | "deleteAccount";
+export type LegalDocKey = "privacy" | "terms" | "refund" | "deleteAccount";
 export type LegalDoc = {
   path: string;
   title: string;
@@ -56,10 +62,11 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
               "Tasks that you create, import or edit: title, description (notes), due date and time, reminder, the people on the task (a name and, if you add one, an email address) and the meeting it belongs to.",
               "Preferences: language, time zone, clock format, alert settings and the calendars and task lists you choose to sync.",
               "AI assistant usage: how many AI actions you make, when your free allowance started and when your paid allowance renews, to apply the allowance of your plan.",
-              "Subscriptions: if you buy Pro or Premium, the App Store or Google Play handles the payment and we never receive your card or bank details. RevenueCat, which manages subscriptions on our behalf, sends our server a record of each subscription event, such as a purchase, renewal, plan change, billing problem, cancellation or expiry (the plan, the store, the product, the price and currency, the dates and, for a cancellation or an expiry, its reason), so we know which plan you have and when it renews or ends.",
+              "Subscriptions: if you buy a subscription or a pack of extra Requests, the App Store or Google Play handles the payment and we never receive your card or bank details. RevenueCat, which manages subscriptions on our behalf, sends our server a record of each subscription event, such as a purchase, renewal, plan change, billing problem, cancellation or expiry (the plan, the store, the product, the price and currency, the dates and, for a cancellation or an expiry, its reason), so we know which plan you have and when it renews or ends.",
               "Crash and error reports, and performance measurements of a sample of app sessions, when crash reporting is enabled in your version of the app: device model, operating system, app version, technical details of the error and how long screens and network requests take. We design these reports to leave out your meetings, notes and messages, and email addresses are removed from error reports before they are sent.",
               "WhatsApp: if you link your WhatsApp number, we store that phone number, your WhatsApp profile name, the date you linked it and the conversation state: the last 10 messages of the chat, yours and the assistant's, and any proposal that waits for your confirmation (see \"WhatsApp assistant\").",
-              "Meeting summaries: if you turn them on, we store your private summary address, the mailboxes you list, the meeting summaries that reach that address and the tasks suggested from them (see \"Meeting summaries by email\"). If you connect Fathom, also the keys of that connection, encrypted (see \"Meeting summaries from Fathom\")."
+              "Meeting summaries: if you turn them on, we store your private summary address, the mailboxes you list, the meeting summaries that reach that address and the tasks suggested from them (see \"Meeting summaries by email\"). If you connect Fathom, also the keys of that connection, encrypted (see \"Meeting summaries from Fathom\").",
+              "Requests: if you use them, the instructions you give the assistant, the people it contacts, the emails it sends and receives for you and, if you connect it, your Outlook mailbox address (see \"Requests\")."
             ]
           ]
         },
@@ -184,9 +191,22 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
           ]
         },
         {
+          "heading": "Requests (the assistant acting for you)",
+          "body": [
+            "Requests are optional and may not be available for your account yet. Before your first Request you agree to how they work, and nothing is sent to anyone until you confirm a Request in the app.",
+            "For each Request we store your words (typed, or turned into text by your phone), your name and email address, the people you ask the assistant to contact (names and email addresses), what it may agree with them and the times you allow, the emails it sends and receives for the Request (sender, recipients, subject and text, and the name, type and size of attachments, never the attachments themselves), the proposals and questions it shows you, and a timeline of what happened. Only the new part of each reply is kept, never the earlier emails quoted in it.",
+            "By default the assistant writes from a Meeting Guard AI address in your name, through our email provider Postmark (United States), which keeps its copy of each email for 45 days, and replies come back to an address made for that Request. Each email says that an AI assistant wrote it on your behalf with Meeting Guard AI. If you put yourself in copy, you receive each email too. If you ask for a daily summary instead, you get one email a day at your own address with what happened in those Requests during the last day, never the text of the emails. Emails that do not belong to one of your Requests are not kept.",
+            "If you connect your Outlook mailbox, the assistant sends a Request's emails from your Microsoft address through Microsoft Graph, and a copy stays in your Sent Items. We ask Microsoft only for permission to send email and to read your name and address (\"Mail.Send\" and \"User.Read\"), never to read your mailbox. We store your address, your name and the key that keeps the connection, encrypted with our own key kept in Google Secret Manager. Disconnecting deletes the key at once; the permission stays in your Microsoft account until you remove it there.",
+            "To draft the emails, understand the replies and answer your questions about a Request, our server sends OpenAI the Request's instructions, its emails and the new reply and, for a briefing, also your meetings of the next days, under the conditions in \"AI assistant (OpenAI)\". Read-aloud voice, where available, sends the answer's text to OpenAI to turn it into speech; the audio is not stored on our server and only its length is counted.",
+            "When a Request ends, its email texts, proposals and lookups are deleted 90 days later; the Request and its timeline stay, without email text, until you delete them. You can delete a Request at any time, with everything in it; a meeting it booked and tasks you accepted stay. Deleting your account deletes all your Requests and the mailbox connection. Copies outside our database, such as the emails in the other people's mailboxes or in your own, are not reached.",
+            "If you are not a Meeting Guard AI user and you received an email from the assistant, it was sent for the person named in it, who gave the assistant your name and email address. We keep them, with the emails exchanged, in that person's account, as described in this section. Reply to the email and say that you do not want more emails, and the assistant stops writing to you about that Request. To ask what we hold about you, or to have it deleted, write to support@meetingguard.ai."
+          ]
+        },
+        {
           "heading": "Notifications",
           "body": [
-            "Meeting alerts, task reminders, the reminder to follow up after a meeting ends and, if you turn it on, the daily briefing are scheduled on your device by the operating system, based on your meetings, tasks and alert settings. They show details such as the meeting or task title and time, also on the lock screen according to your phone's notification settings. We do not send push notifications from a server and we do not use notifications for marketing."
+            "Meeting alerts, task reminders, the reminder to follow up after a meeting ends and, if you turn it on, the daily briefing are scheduled on your device by the operating system, based on your meetings, tasks and alert settings. They show details such as the meeting or task title and time, also on the lock screen according to your phone's notification settings. We do not send push notifications from a server and we do not use notifications for marketing.",
+            "For notifications sent by our server, for example when a Request needs you or a meeting is booked, the app registers each phone with us: we store its notification address (an Expo push token), the platform, the app version and the language. Expo (650 Industries, Inc.) passes these notifications to Apple or Google, which deliver them. They show names, titles and times, never the text of an email. The registration is deleted when you sign out, when the phone stops accepting notifications and when you delete your account."
           ]
         },
         {
@@ -204,11 +224,13 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
               "Zoom, when you ask for a Zoom link: our server sends it only the meeting title, time, duration and time zone.",
               "Meta (WhatsApp Business Platform), when you link your WhatsApp number: Meta carries the messages between you and our WhatsApp number.",
               "RevenueCat, which manages subscriptions on our behalf: when you sign in, the app identifies you to RevenueCat with your anonymous user ID (together with the technical data its software sends, such as the app version and the operating system) so that a purchase can be linked to your account; if you buy a subscription in the App Store or Google Play, RevenueCat also receives the store's records of your purchases.",
+              "Paddle (web payments). When you buy a plan or a pack on the web, Paddle.com (United Kingdom) processes the payment as our reseller and merchant of record. Paddle collects your payment details, billing address and email under its own privacy policy (https://www.paddle.com/legal/privacy); we never receive your card details. Paddle tells RevenueCat about the purchase with your Meeting Guard AI account id, so your plan works on all your devices.",
               "Sentry (Functional Software, Inc.), which receives crash and error reports and performance measurements when crash reporting is enabled.",
               "Expo (650 Industries, Inc.), which delivers app updates: when the app starts, it asks Expo whether there is a newer version, which shares the device's IP address, the app version and a random installation identifier.",
               "Google Calendar, Google Tasks, Outlook, Microsoft To Do and the calendars on your phone, only when you connect them.",
               "The people you invite: when you ask the app to send invitations or to share a meeting, the recipients receive the meeting details.",
-              "Authorities, when the law requires it, or a company that takes over the service, which must follow this policy."
+              "Authorities, when the law requires it, or a company that takes over the service, which must follow this policy.",
+              "For Requests: Postmark, which sends and receives the assistant's emails; OpenAI, which drafts them and reads the replies; Microsoft, only if you connect your Outlook mailbox; and the people you ask the assistant to contact, who receive its emails. For notifications from our server: Expo, Apple and Google."
             ],
             "Our service providers (Google Cloud and Firebase, OpenAI, Postmark, RevenueCat, Sentry, Expo, Zoom and, for WhatsApp messages, Meta) may use your information only to provide their service to us and must protect it at least as well as this policy describes. When you sign in with Google, Apple or Microsoft, connect one of their services or use your phone's speech recognition, that company also applies its own terms and privacy policy."
           ]
@@ -224,7 +246,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
           "body": [
             "We keep your information while your account exists.",
             [
-              "You can delete your account at any time in the app: Settings > Account > Delete account. This permanently deletes your account, meetings, tasks, notes, preferences, meeting summaries and private summary address, Fathom connection, assistant usage records, subscription status, WhatsApp link and Microsoft sign-in record from our servers, signs you out and removes the app's access to your Google account or Apple account. Deleting your account does not cancel a subscription bought in the App Store or Google Play: cancel it there.",
+              "You can delete your account at any time in the app: Settings > Account > Delete account. This permanently deletes your account, meetings, tasks, notes, preferences, meeting summaries and private summary address, Fathom connection, Requests with their emails and timeline, Outlook mailbox connection, assistant usage records, subscription status, WhatsApp link and Microsoft sign-in record from our servers, signs you out and removes the app's access to your Google account or Apple account. Deleting your account does not cancel a subscription bought in the App Store or Google Play: cancel it there.",
               "If you can't sign in anymore, write to support@meetingguard.ai from the email address of your account and ask us to delete it.",
               "When you delete a meeting, a minimal record without its content (identifiers and time) is kept for up to 60 days so the deletion reaches your other devices and calendars; after that our server erases it automatically.",
               "Events that the app added to Google Calendar, Outlook or your phone's calendar, and tasks it added to Google Tasks or Microsoft To Do, stay there until you delete them.",
@@ -326,17 +348,35 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
             "When you use the AI assistant:",
             [
               "Answers and proposals are generated automatically and can be wrong or incomplete. Review every proposal before you confirm it. You are responsible for the changes you confirm and for the messages you send to other people.",
-              "Each plan includes a number of AI actions. The Free plan includes 10 actions during the 7 days after your first AI action, at most 3 per day (days change at midnight UTC); after that the assistant and WhatsApp scheduling need a subscription, while creating meetings and tasks by hand, your scheduled reminders, viewing and export stay free. Pro includes 100 and Premium 400 AI actions per month, renewing each month on the day your subscription started. A reply that only asks you for missing details is not counted, up to two times in a row.",
+              "Each plan includes a number of AI actions. The Free plan includes 10 actions during the 7 days after your first AI action, at most 3 per day, and then 10 actions each calendar month (days and months change at midnight UTC). Pro includes 100 AI actions per month, and Premium and Assistant 400, renewing each month on the day your subscription started. Creating meetings and tasks by hand, your scheduled reminders, viewing and export stay free. A reply that only asks you for missing details is not counted, up to two times in a row.",
               "Do not use the assistant for illegal purposes or in ways that break OpenAI's usage policies."
+            ]
+          ]
+        },
+        {
+          "heading": "Requests",
+          "body": [
+            "Requests let the assistant act for you with other people: for example, it writes to someone to agree a meeting time, follows the replies and tells you the result. Requests may not be available for your account yet.",
+            [
+              "Nothing is sent until you confirm the Request in the app. From then on, the assistant sends the emails needed for that Request, within the instructions you gave it, until it is done, you stop it or its end date passes. You are responsible for the Requests you confirm and for the emails sent for them, as if you had sent them yourself.",
+              "Only start Requests with people you have a reason to contact. Do not use them for advertising, bulk messages or anything the recipients would not expect from you.",
+              "Each plan includes a number of Requests per calendar month (UTC), with a number of assistant emails and minutes of read-aloud voice, as shown on the Plans screen: the Free plan 2 Requests during its first 7 days only, Pro none, Premium 3 and Assistant 25, with 250 assistant emails and 60 minutes of read-aloud voice. Daily limits also apply to protect the service.",
+              "When the month's Requests or emails are used, new Requests and emails wait; nothing is lost. Assistant subscribers can buy a pack of 10 extra Requests in the app. A pack is a one-time purchase that can be used until the end of the calendar month (UTC) in which it was bought; unused Requests do not carry over and are not refunded, except where the store's rules or the law say otherwise."
             ]
           ]
         },
         {
           "heading": "Plans and payments",
           "body": [
-            "The Free plan needs no payment. Pro and Premium are subscriptions that you buy in the app through the App Store or Google Play; the AI actions each plan includes are described in \"AI assistant\" above.",
+            "The Free plan needs no payment. Pro, Premium and Assistant are subscriptions that you buy in the app through the App Store or Google Play; what each plan includes is described in \"AI assistant\" and \"Requests\" above. The pack of extra Requests is a one-time purchase, also made through the store, for Assistant subscribers only.",
             "Subscriptions are monthly or yearly and renew automatically at the same price until you cancel them in Google Play or in your App Store settings, at least 24 hours before the period ends. Before you buy, the store shows the final price in your currency, including taxes. Payment is charged to your Google Play or App Store account when you confirm the purchase and again at each renewal.",
             "The store handles billing, cancellations and refunds under its own rules. When you cancel, your plan stays active until the end of the period you paid for and then returns to the Free plan; if the store refunds a subscription, the plan ends. A change of plan or billing period is also carried out by the store, and some changes start at your next renewal. Deleting the app or your Meeting Guard AI account does not cancel a subscription: cancel it in the store first, or it keeps renewing."
+          ]
+        },
+        {
+          "heading": "Purchases on the web",
+          "body": [
+            "Our order process on the web is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our web orders. Paddle provides all customer service inquiries and handles returns for web orders. Prices, renewals, cancellation and refunds for web purchases are described on our Pricing page and in our Refund policy. Purchases in the App Store or Google Play are made with Apple or Google under their terms. Meeting Guard AI is provided by Aeternum Tech Ltd."
           ]
         },
         {
@@ -407,6 +447,57 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
         }
       ]
     },
+    "refund": {
+      "path": "/refund-policy",
+      "title": "Refund policy",
+      "description": "Refunds and cancellations for Meeting Guard AI plans and the Requests pack, on the web and in the app stores.",
+      "updated": "Last updated: December 2026",
+      "intro": [
+        "This policy covers purchases of Meeting Guard AI plans and the Requests pack."
+      ],
+      "sections": [
+        {
+          "heading": "Purchases on the web (sold by Paddle.com)",
+          "body": [
+            [
+              "You can ask for a full refund within 14 days of any payment: a new subscription, a renewal or a Requests pack. No reason is needed.",
+              "For a Requests pack, the refund applies if you have not used any of its Requests.",
+              "After 14 days, payments are not refundable, except where the law of your country gives you more rights. If something did not work as described, write to us and we will look at it.",
+              "When a refund is made, the plan or the pack it paid for ends at once on all your devices.",
+              "To ask for a refund, reply to your Paddle receipt email, visit https://paddle.net, or write to support@meetingguard.ai with the email address you used to pay. Paddle.com is our reseller and the merchant of record for web orders, and it processes the refund to your original payment method."
+            ]
+          ]
+        },
+        {
+          "heading": "Cancelling a web subscription",
+          "body": [
+            "Cancel at any time from Manage billing on the Plans page. You keep your plan until the end of the period you paid for, and you are not charged again. Cancelling does not refund past payments; use the 14 days above for that."
+          ]
+        },
+        {
+          "heading": "Purchases in the App Store or Google Play",
+          "body": [
+            "Subscriptions and packs bought in the iPhone or Android app are sold by Apple or Google, and only they can refund them:",
+            [
+              "App Store: https://reportaproblem.apple.com",
+              "Google Play: https://support.google.com/googleplay/answer/2479637"
+            ]
+          ]
+        },
+        {
+          "heading": "Deleting your account",
+          "body": [
+            "Deleting your Meeting Guard AI account does not cancel a subscription. Cancel it first (Manage billing on the web, or in the App Store or Google Play)."
+          ]
+        },
+        {
+          "heading": "",
+          "body": [
+            "Questions: support@meetingguard.ai."
+          ]
+        }
+      ]
+    },
     "deleteAccount": {
       "path": "/delete-account",
       "title": "Delete your Meeting Guard AI account",
@@ -416,7 +507,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
         {
           "heading": "",
           "body": [
-            "You can delete your account and its data in the app: Settings > Account > Delete account. The app asks you to sign in again to confirm that it is you, and then permanently deletes from our servers your account, profile, meetings, notes, tasks, preferences, assistant usage records, subscription status, your WhatsApp link with its conversation state and your Microsoft sign-in record. The copy on your phone is deleted at the same time.",
+            "You can delete your account and its data in the app: Settings > Account > Delete account. The app asks you to sign in again to confirm that it is you, and then permanently deletes from our servers your account, profile, meetings, notes, tasks, preferences, Requests with their emails and timeline, your Outlook mailbox connection, assistant usage records, subscription status, your WhatsApp link with its conversation state and your Microsoft sign-in record. The copy on your phone is deleted at the same time.",
             "If you can no longer sign in, write to support@meetingguard.ai from the email address of your account and ask us to delete it. We reply to confirm when the deletion is complete.",
             "Deleting your account does not cancel a subscription bought in the App Store or Google Play. Cancel it there first, or it keeps renewing.",
             "What is not deleted:",
@@ -459,10 +550,11 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
               "Las tareas que creas, importas o editas: título, descripción (notas), fecha y hora límite, recordatorio, las personas de la tarea (un nombre y, si lo añades, un correo) y la reunión a la que pertenece.",
               "Preferencias: idioma, zona horaria, formato de hora, ajustes de avisos y los calendarios y las listas de tareas que eliges sincronizar.",
               "Uso del asistente de IA: cuántas acciones de IA haces, cuándo empezaron tus acciones gratis y cuándo se renueva tu plan de pago, para aplicar las acciones incluidas en tu plan.",
-              "Suscripciones: si compras Pro o Premium, App Store o Google Play gestionan el pago y nunca recibimos los datos de tu tarjeta ni de tu banco. RevenueCat, que gestiona las suscripciones en nuestro nombre, envía a nuestro servidor un registro de cada evento de la suscripción, como una compra, una renovación, un cambio de plan, un problema de cobro, una cancelación o un vencimiento (el plan, la tienda, el producto, el precio y la moneda, las fechas y, en una cancelación o un vencimiento, su motivo), para que sepamos qué plan tienes y cuándo se renueva o termina.",
+              "Suscripciones: si compras una suscripción o un paquete de encargos adicionales, App Store o Google Play gestionan el pago y nunca recibimos los datos de tu tarjeta ni de tu banco. RevenueCat, que gestiona las suscripciones en nuestro nombre, envía a nuestro servidor un registro de cada evento de la suscripción, como una compra, una renovación, un cambio de plan, un problema de cobro, una cancelación o un vencimiento (el plan, la tienda, el producto, el precio y la moneda, las fechas y, en una cancelación o un vencimiento, su motivo), para que sepamos qué plan tienes y cuándo se renueva o termina.",
               "Informes de fallos y errores, y mediciones de rendimiento de una parte de las sesiones de la app, cuando están activados en tu versión de la app: modelo del dispositivo, sistema operativo, versión de la app, datos técnicos del error y cuánto tardan las pantallas y las peticiones de red. Los diseñamos para que no incluyan tus reuniones, notas ni mensajes, y las direcciones de correo se eliminan de los informes de errores antes del envío.",
               "WhatsApp: si vinculas tu número de WhatsApp, guardamos ese número de teléfono, tu nombre de perfil de WhatsApp, la fecha en que lo vinculaste y el estado de la conversación: los últimos 10 mensajes del chat, tuyos y del asistente, y cualquier propuesta pendiente de tu confirmación (consulta \"Asistente de WhatsApp\").",
-              "Minutas de reuniones: si las activas, guardamos tu dirección privada de minutas, los buzones que indicas, las minutas que llegan a esa dirección y las tareas sugeridas a partir de ellas (consulta \"Minutas de reuniones por correo\"). Si conectas Fathom, también las claves de esa conexión, cifradas (consulta \"Minutas de reuniones desde Fathom\")."
+              "Minutas de reuniones: si las activas, guardamos tu dirección privada de minutas, los buzones que indicas, las minutas que llegan a esa dirección y las tareas sugeridas a partir de ellas (consulta \"Minutas de reuniones por correo\"). Si conectas Fathom, también las claves de esa conexión, cifradas (consulta \"Minutas de reuniones desde Fathom\").",
+              "Encargos: si los usas, las instrucciones que das al asistente, las personas a las que contacta, los correos que envía y recibe por ti y, si lo conectas, la dirección de tu buzón de Outlook (consulta \"Encargos\")."
             ]
           ]
         },
@@ -587,9 +679,22 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
           ]
         },
         {
+          "heading": "Encargos (el asistente actúa por ti)",
+          "body": [
+            "Los encargos son opcionales y es posible que aún no estén disponibles para tu cuenta. Antes de tu primer encargo aceptas cómo funcionan, y no se envía nada a nadie hasta que confirmas un encargo en la app.",
+            "De cada encargo guardamos tus palabras (escritas o convertidas en texto por tu teléfono), tu nombre y tu correo, las personas a las que pides al asistente que contacte (nombres y correos), lo que puede acordar con ellas y los horarios que permites, los correos que envía y recibe para el encargo (remitente, destinatarios, asunto y texto, y el nombre, el tipo y el tamaño de los adjuntos, nunca los adjuntos), las propuestas y preguntas que te muestra y una cronología de lo ocurrido. De cada respuesta se guarda solo la parte nueva, nunca los correos anteriores citados en ella.",
+            "Por defecto, el asistente escribe desde una dirección de Meeting Guard AI en tu nombre, a través de nuestro proveedor de correo Postmark (Estados Unidos), que conserva su copia de cada correo durante 45 días, y las respuestas vuelven a una dirección creada para ese encargo. Cada correo indica que lo escribió un asistente de IA en tu nombre con Meeting Guard AI. Si te pones en copia, también recibes cada correo. Si en su lugar pides un resumen diario, recibes un correo al día en tu propia dirección con lo que ha pasado en esos encargos durante el último día, nunca el texto de los correos. Los correos que no pertenecen a uno de tus encargos no se guardan.",
+            "Si conectas tu buzón de Outlook, el asistente envía los correos de un encargo desde tu dirección de Microsoft a través de Microsoft Graph, y queda una copia en tus Elementos enviados. Solo pedimos a Microsoft permiso para enviar correo y leer tu nombre y tu dirección (\"Mail.Send\" y \"User.Read\"), nunca para leer tu buzón. Guardamos tu dirección, tu nombre y la clave que mantiene la conexión, cifrada con nuestra propia clave guardada en Google Secret Manager. Al desconectar se borra la clave al instante; el permiso sigue en tu cuenta de Microsoft hasta que lo quitas allí.",
+            "Para redactar los correos, entender las respuestas y contestar tus preguntas sobre un encargo, nuestro servidor envía a OpenAI las instrucciones del encargo, sus correos y la nueva respuesta y, para un resumen, también tus reuniones de los próximos días, en las condiciones de \"Asistente de IA (OpenAI)\". La lectura en voz alta, donde está disponible, envía el texto de la respuesta a OpenAI para convertirlo en voz; el audio no se guarda en nuestro servidor y solo se cuenta su duración.",
+            "Cuando un encargo termina, sus textos de correo, propuestas y referencias se borran 90 días después; el encargo y su cronología se mantienen, sin texto de correos, hasta que los borras. Puedes borrar un encargo en cualquier momento, con todo su contenido; una reunión que reservó y las tareas que aceptaste se mantienen. Al eliminar tu cuenta se borran todos tus encargos y la conexión del buzón. Las copias fuera de nuestra base de datos, como los correos en los buzones de las otras personas o en el tuyo, no se ven afectadas.",
+            "Si no usas Meeting Guard AI y has recibido un correo del asistente, se envió por la persona que aparece en él, que dio al asistente tu nombre y tu correo. Los guardamos, junto con los correos intercambiados, en la cuenta de esa persona, como se describe en este apartado. Responde al correo diciendo que no quieres recibir más correos, y el asistente deja de escribirte sobre ese encargo. Para saber qué datos tenemos sobre ti, o para que los borremos, escribe a support@meetingguard.ai."
+          ]
+        },
+        {
           "heading": "Notificaciones",
           "body": [
-            "El sistema operativo programa en tu dispositivo los avisos de reuniones, los recordatorios de tareas, el aviso de seguimiento cuando termina una reunión y, si lo activas, el resumen diario, según tus reuniones, tus tareas y tus ajustes de avisos. Muestran datos como el título y la hora de la reunión o de la tarea, también en la pantalla de bloqueo según los ajustes de notificaciones de tu teléfono. No enviamos notificaciones push desde un servidor ni usamos las notificaciones con fines comerciales."
+            "El sistema operativo programa en tu dispositivo los avisos de reuniones, los recordatorios de tareas, el aviso de seguimiento cuando termina una reunión y, si lo activas, el resumen diario, según tus reuniones, tus tareas y tus ajustes de avisos. Muestran datos como el título y la hora de la reunión o de la tarea, también en la pantalla de bloqueo según los ajustes de notificaciones de tu teléfono. No enviamos notificaciones push desde un servidor ni usamos las notificaciones con fines comerciales.",
+            "Para las notificaciones que envía nuestro servidor, por ejemplo cuando un encargo te necesita o se reserva una reunión, la app registra cada teléfono con nosotros: guardamos su dirección de notificaciones (un token de Expo), la plataforma, la versión de la app y el idioma. Expo (650 Industries, Inc.) pasa estas notificaciones a Apple o Google, que las entregan. Muestran nombres, títulos y horas, nunca el texto de un correo. El registro se borra cuando cierras la sesión, cuando el teléfono deja de aceptar notificaciones y cuando eliminas tu cuenta."
           ]
         },
         {
@@ -607,11 +712,13 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
               "Zoom, cuando pides un enlace de Zoom: nuestro servidor solo le envía el título, la hora, la duración y la zona horaria de la reunión.",
               "Meta (WhatsApp Business Platform), cuando vinculas tu número de WhatsApp: Meta transporta los mensajes entre tú y nuestro número de WhatsApp.",
               "RevenueCat, que gestiona las suscripciones en nuestro nombre: cuando inicias sesión, la app te identifica ante RevenueCat con tu identificador de usuario anónimo (junto con los datos técnicos que envía su software, como la versión de la app y el sistema operativo) para poder vincular una compra a tu cuenta; si compras una suscripción en App Store o Google Play, RevenueCat también recibe los registros de tus compras en la tienda.",
+              "Paddle (pagos web). Cuando compras un plan o un paquete en la web, Paddle.com (Reino Unido) procesa el pago como nuestro revendedor y comerciante registrado. Paddle recoge tus datos de pago, tu dirección de facturación y tu correo según su propia política de privacidad (https://www.paddle.com/legal/privacy); nosotros nunca recibimos los datos de tu tarjeta. Paddle informa a RevenueCat de la compra con el identificador de tu cuenta de Meeting Guard AI, para que tu plan funcione en todos tus dispositivos.",
               "Sentry (Functional Software, Inc.), que recibe los informes de fallos y errores y las mediciones de rendimiento cuando están activados.",
               "Expo (650 Industries, Inc.), que distribuye las actualizaciones de la app: al abrirse, la app pregunta a Expo si hay una versión nueva, lo que comparte la dirección IP del dispositivo, la versión de la app y un identificador aleatorio de la instalación.",
               "Google Calendar, Google Tasks, Outlook, Microsoft To Do y los calendarios de tu teléfono, solo cuando los conectas.",
               "Las personas que invitas: cuando pides a la app que envíe invitaciones o comparta una reunión, los destinatarios reciben los datos de la reunión.",
-              "Las autoridades, cuando la ley lo exige, o una empresa que se haga cargo del servicio, que deberá respetar esta política."
+              "Las autoridades, cuando la ley lo exige, o una empresa que se haga cargo del servicio, que deberá respetar esta política.",
+              "Para los encargos: Postmark, que envía y recibe los correos del asistente; OpenAI, que los redacta y lee las respuestas; Microsoft, solo si conectas tu buzón de Outlook; y las personas a las que pides al asistente que contacte, que reciben sus correos. Para las notificaciones de nuestro servidor: Expo, Apple y Google."
             ],
             "Nuestros proveedores de servicios (Google Cloud y Firebase, OpenAI, Postmark, RevenueCat, Sentry, Expo, Zoom y, para los mensajes de WhatsApp, Meta) solo pueden usar tu información para prestarnos su servicio y deben protegerla al menos como describe esta política. Cuando inicias sesión con Google, Apple o Microsoft, conectas uno de sus servicios o usas el reconocimiento de voz de tu teléfono, esa empresa aplica además sus propios términos y su política de privacidad."
           ]
@@ -627,7 +734,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
           "body": [
             "Guardamos tu información mientras tu cuenta exista.",
             [
-              "Puedes eliminar tu cuenta en cualquier momento desde la app: Ajustes > Cuenta > Eliminar cuenta. Así se borran para siempre de nuestros servidores tu cuenta, reuniones, tareas, notas, preferencias, minutas de reuniones y dirección privada de minutas, conexión con Fathom, registros de uso del asistente, estado de suscripción, vínculo de WhatsApp y registro de inicio de sesión con Microsoft, se cierra tu sesión y se retira el acceso de la app a tu cuenta de Google o a tu cuenta de Apple. Eliminar tu cuenta no cancela una suscripción comprada en App Store o Google Play: cancélala allí.",
+              "Puedes eliminar tu cuenta en cualquier momento desde la app: Ajustes > Cuenta > Eliminar cuenta. Así se borran para siempre de nuestros servidores tu cuenta, reuniones, tareas, notas, preferencias, minutas de reuniones y dirección privada de minutas, conexión con Fathom, encargos con sus correos y su cronología, conexión con tu buzón de Outlook, registros de uso del asistente, estado de suscripción, vínculo de WhatsApp y registro de inicio de sesión con Microsoft, se cierra tu sesión y se retira el acceso de la app a tu cuenta de Google o a tu cuenta de Apple. Eliminar tu cuenta no cancela una suscripción comprada en App Store o Google Play: cancélala allí.",
               "Si ya no puedes iniciar sesión, escribe a support@meetingguard.ai desde el correo de tu cuenta y pídenos que la eliminemos.",
               "Cuando borras una reunión, se conserva hasta 60 días un registro mínimo sin su contenido (identificadores y hora) para que el borrado llegue a tus otros dispositivos y calendarios; después nuestro servidor lo elimina automáticamente.",
               "Los eventos que la app añadió a Google Calendar, a Outlook o al calendario de tu teléfono, y las tareas que añadió a Google Tasks o a Microsoft To Do, siguen allí hasta que los borres.",
@@ -729,17 +836,35 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
             "Cuando usas el asistente de IA:",
             [
               "Las respuestas y propuestas se generan automáticamente y pueden ser incorrectas o incompletas. Revisa cada propuesta antes de confirmarla. Eres responsable de los cambios que confirmas y de los mensajes que envías a otras personas.",
-              "Cada plan incluye un número de acciones de IA. El plan Gratis incluye 10 acciones durante los 7 días posteriores a tu primera acción de IA, como máximo 3 al día (los días cambian a medianoche UTC); después, el asistente y la programación por WhatsApp requieren una suscripción, mientras que crear reuniones y tareas a mano, tus recordatorios programados, la consulta y la exportación siguen siendo gratis. Pro incluye 100 y Premium 400 acciones de IA al mes, que se renuevan cada mes el día en que empezó tu suscripción. Una respuesta que solo te pide datos que faltan no se cuenta, hasta dos veces seguidas.",
+              "Cada plan incluye un número de acciones de IA. El plan Gratis incluye 10 acciones durante los 7 días posteriores a tu primera acción de IA, como máximo 3 al día, y después 10 acciones cada mes natural (los días y los meses cambian a medianoche UTC). Pro incluye 100 acciones de IA al mes, y Premium y Asistente 400, que se renuevan cada mes el día en que empezó tu suscripción. Crear reuniones y tareas a mano, tus recordatorios programados, la consulta y la exportación siguen siendo gratis. Una respuesta que solo te pide datos que faltan no se cuenta, hasta dos veces seguidas.",
               "No uses el asistente con fines ilegales ni de formas que incumplan las políticas de uso de OpenAI."
+            ]
+          ]
+        },
+        {
+          "heading": "Encargos",
+          "body": [
+            "Los encargos permiten que el asistente actúe por ti con otras personas: por ejemplo, escribe a alguien para acordar la hora de una reunión, sigue las respuestas y te cuenta el resultado. Es posible que los encargos aún no estén disponibles para tu cuenta.",
+            [
+              "No se envía nada hasta que confirmas el encargo en la app. A partir de ese momento, el asistente envía los correos necesarios para ese encargo, dentro de las instrucciones que le diste, hasta que termina, lo detienes o pasa su fecha de fin. Eres responsable de los encargos que confirmas y de los correos enviados para ellos, como si los hubieras enviado tú.",
+              "Inicia encargos solo con personas a las que tengas un motivo para contactar. No los uses para publicidad, envíos masivos ni nada que los destinatarios no esperarían de ti.",
+              "Cada plan incluye un número de encargos por mes natural (UTC), con un número de correos del asistente y de minutos de lectura en voz alta, como se muestra en la pantalla de planes: el plan Gratis 2 encargos solo durante sus primeros 7 días, Pro ninguno, Premium 3 y Asistente 25, con 250 correos del asistente y 60 minutos de lectura en voz alta. También se aplican límites diarios para proteger el servicio.",
+              "Cuando se agotan los encargos o los correos del mes, los nuevos encargos y correos esperan; no se pierde nada. Los suscriptores de Asistente pueden comprar en la app un paquete de 10 encargos adicionales. Un paquete es una compra única que se puede usar hasta el final del mes natural (UTC) en que se compró; los encargos no usados no pasan al mes siguiente y no se reembolsan, salvo que las reglas de la tienda o la ley digan otra cosa."
             ]
           ]
         },
         {
           "heading": "Planes y pagos",
           "body": [
-            "El plan Gratis no requiere ningún pago. Pro y Premium son suscripciones que compras en la app a través de App Store o Google Play; las acciones de IA que incluye cada plan se describen en el apartado \"Asistente de IA\" de estos términos.",
+            "El plan Gratis no requiere ningún pago. Pro, Premium y Asistente son suscripciones que compras en la app a través de App Store o Google Play; lo que incluye cada plan se describe en los apartados \"Asistente de IA\" y \"Encargos\" de estos términos. El paquete de encargos adicionales es una compra única, también a través de la tienda, solo para suscriptores de Asistente.",
             "Las suscripciones son mensuales o anuales y se renuevan automáticamente al mismo precio hasta que las canceles en Google Play o en los ajustes de App Store, al menos 24 horas antes de que termine el periodo. Antes de comprar, la tienda te muestra el precio final en tu moneda, con impuestos incluidos. El pago se carga a tu cuenta de Google Play o de App Store al confirmar la compra y de nuevo en cada renovación.",
             "La tienda gestiona la facturación, las cancelaciones y los reembolsos según sus propias reglas. Si cancelas, tu plan sigue activo hasta el final del periodo que pagaste y después vuelve al plan Gratis; si la tienda reembolsa una suscripción, el plan termina. Los cambios de plan o de periodo de facturación también los realiza la tienda, y algunos empiezan en tu próxima renovación. Eliminar la app o tu cuenta de Meeting Guard AI no cancela la suscripción: cancélala antes en la tienda; si no, se seguirá renovando."
+          ]
+        },
+        {
+          "heading": "Compras en la web",
+          "body": [
+            "Nuestro proceso de pedidos en la web lo gestiona nuestro revendedor en línea Paddle.com. Paddle.com es el comerciante registrado (Merchant of Record) de todos nuestros pedidos web. Paddle atiende todas las consultas de los clientes y gestiona las devoluciones de los pedidos web. Los precios, las renovaciones, la cancelación y los reembolsos de las compras web se describen en nuestra página de Precios y en nuestra Política de reembolso. Las compras en App Store o Google Play se hacen con Apple o Google según sus condiciones. Meeting Guard AI lo ofrece Aeternum Tech Ltd."
           ]
         },
         {
@@ -810,6 +935,57 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
         }
       ]
     },
+    "refund": {
+      "path": "/refund-policy",
+      "title": "Política de reembolso",
+      "description": "Reembolsos y cancelaciones de los planes de Meeting Guard AI y del paquete de encargos, en la web y en las tiendas de apps.",
+      "updated": "Última actualización: diciembre de 2026",
+      "intro": [
+        "Esta política cubre las compras de planes de Meeting Guard AI y del paquete de encargos."
+      ],
+      "sections": [
+        {
+          "heading": "Compras en la web (vendidas por Paddle.com)",
+          "body": [
+            [
+              "Puedes pedir el reembolso completo dentro de los 14 días siguientes a cualquier pago: una suscripción nueva, una renovación o un paquete de encargos. No hace falta dar un motivo.",
+              "En un paquete de encargos, el reembolso aplica si no has usado ninguno de sus encargos.",
+              "Pasados 14 días, los pagos no son reembolsables, salvo cuando la ley de tu país te da más derechos. Si algo no funcionó como se describe, escríbenos y lo revisamos.",
+              "Cuando se hace un reembolso, el plan o el paquete que pagó termina en el acto en todos tus dispositivos.",
+              "Para pedir un reembolso, responde al correo del recibo de Paddle, entra en https://paddle.net o escribe a support@meetingguard.ai desde el correo con el que pagaste. Paddle.com es nuestro revendedor y el comerciante registrado de los pedidos web, y devuelve el importe al medio de pago original."
+            ]
+          ]
+        },
+        {
+          "heading": "Cancelar una suscripción web",
+          "body": [
+            "Cancela cuando quieras desde Gestionar pagos en la página de Planes. Conservas tu plan hasta el final del periodo pagado y no se te vuelve a cobrar. Cancelar no reembolsa pagos anteriores; para eso están los 14 días de arriba."
+          ]
+        },
+        {
+          "heading": "Compras en App Store o Google Play",
+          "body": [
+            "Las suscripciones y los paquetes comprados en la app de iPhone o Android los venden Apple o Google, y solo ellos pueden reembolsarlos:",
+            [
+              "App Store: https://reportaproblem.apple.com",
+              "Google Play: https://support.google.com/googleplay/answer/2479637?hl=es"
+            ]
+          ]
+        },
+        {
+          "heading": "Eliminar tu cuenta",
+          "body": [
+            "Eliminar tu cuenta de Meeting Guard AI no cancela una suscripción. Cancélala antes (Gestionar pagos en la web, o en App Store o Google Play)."
+          ]
+        },
+        {
+          "heading": "",
+          "body": [
+            "Preguntas: support@meetingguard.ai."
+          ]
+        }
+      ]
+    },
     "deleteAccount": {
       "path": "/delete-account",
       "title": "Eliminar tu cuenta de Meeting Guard AI",
@@ -819,7 +995,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
         {
           "heading": "",
           "body": [
-            "Puedes eliminar tu cuenta y sus datos desde la app: Ajustes > Cuenta > Eliminar cuenta. La app te pide que vuelvas a iniciar sesión para confirmar que eres tú y después borra para siempre de nuestros servidores tu cuenta, tu perfil, tus reuniones, notas, tareas y preferencias, los registros de uso del asistente, el estado de tu suscripción, tu vínculo de WhatsApp con el estado de la conversación y tu registro de inicio de sesión con Microsoft. La copia de tu teléfono se borra al mismo tiempo.",
+            "Puedes eliminar tu cuenta y sus datos desde la app: Ajustes > Cuenta > Eliminar cuenta. La app te pide que vuelvas a iniciar sesión para confirmar que eres tú y después borra para siempre de nuestros servidores tu cuenta, tu perfil, tus reuniones, notas, tareas y preferencias, tus encargos con sus correos y su cronología, la conexión con tu buzón de Outlook, los registros de uso del asistente, el estado de tu suscripción, tu vínculo de WhatsApp con el estado de la conversación y tu registro de inicio de sesión con Microsoft. La copia de tu teléfono se borra al mismo tiempo.",
             "Si ya no puedes iniciar sesión, escribe a support@meetingguard.ai desde la dirección de correo de tu cuenta y pídenos que la eliminemos. Te responderemos para confirmar cuando la eliminación esté completa.",
             "Eliminar tu cuenta no cancela una suscripción comprada en App Store o Google Play. Cancélala antes allí; si no, se seguirá renovando.",
             "Qué no se elimina:",

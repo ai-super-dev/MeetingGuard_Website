@@ -657,7 +657,7 @@ export const agendaEn = {
     refused: {
       eyebrow: "Almost there",
       title: "Set up the app first",
-      lead: "Your web agenda opens with the account you use in the Meeting Guard AI app. This one hasn't been set up there yet.",
+      lead: "The Meeting Guard AI web app opens with the account you use in the Meeting Guard AI app. This one hasn't been set up there yet.",
       step1: "Download the Meeting Guard AI app",
       step2: "Sign in to the app with this account",
       step3: "Come back here and sign in",
@@ -1384,7 +1384,7 @@ export const agendaEs: AgendaDict = {
     refused: {
       eyebrow: "Ya casi está",
       title: "Primero configura la app",
-      lead: "Tu agenda web se abre con la cuenta que usas en la app Meeting Guard AI. Esta todavía no se ha configurado allí.",
+      lead: "La app web de Meeting Guard AI se abre con la cuenta que usas en la app Meeting Guard AI. Esta todavía no se ha configurado allí.",
       step1: "Descarga la app Meeting Guard AI",
       step2: "Inicia sesión en la app con esta cuenta",
       step3: "Vuelve aquí e inicia sesión",

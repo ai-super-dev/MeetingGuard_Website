@@ -14,6 +14,7 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
+  { key: "pricing", path: "/pricing" },
   { key: "privacy", path: "/privacy-policy" },
   { key: "terms", path: "/terms-of-service" },
 ] as const;

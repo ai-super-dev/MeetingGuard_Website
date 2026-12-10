@@ -14,11 +14,16 @@ APP = pathlib.Path(__file__).resolve().parent.parent / "src" / "app"
 # (route folder, view module, view component, metadata function, extra props)
 STATIC = [
     ("", "HomePage", "HomePage", "homeMetadata", ""),
+    ("pricing", "PricingPage", "PricingPage", "pricingMetadata", ""),
     ("privacy-policy", "LegalDocPage", "LegalDocPage", "legalMetadata", 'doc="privacy"'),
     ("terms-of-service", "LegalDocPage", "LegalDocPage", "legalMetadata", 'doc="terms"'),
+    ("refund-policy", "LegalDocPage", "LegalDocPage", "legalMetadata", 'doc="refund"'),
     ("delete-account", "LegalDocPage", "LegalDocPage", "legalMetadata", 'doc="deleteAccount"'),
     ("desktop-app", "DesktopAppPage", "DesktopAppPage", "desktopAppMetadata", ""),
 ]
+
+# Spanish folders that differ from the English one (keep in step with ES_SLUGS in src/lib/routes.ts).
+ES_FOLDERS = {"pricing": "precios", "refund-policy": "politica-de-reembolso"}
 
 # (route folder, view module, component, metadata fn, params function source, slug type)
 DYNAMIC = []
@@ -90,14 +95,16 @@ def write_agenda(lang, folder, text):
     base = APP / "(app-en)" / "app" if lang == "en" else APP / "(app-es)" / "es" / "app"
     target = base / folder / "page.tsx" if folder else base / "page.tsx"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
+    target.write_text(text, encoding="utf-8", newline="\n")
 
 
 def write(lang, folder, text):
     base = APP / "(en)" if lang == "en" else APP / "(es)" / "es"
+    if lang == "es":
+        folder = ES_FOLDERS.get(folder, folder)
     target = base / folder / "page.tsx" if folder else base / "page.tsx"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
+    target.write_text(text, encoding="utf-8", newline="\n")
 
 
 def main(only=None):

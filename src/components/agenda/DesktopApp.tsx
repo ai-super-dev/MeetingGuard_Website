@@ -136,7 +136,8 @@ export function DesktopAppSetup() {
   return null;
 }
 
-async function promptInstall() {
+/** Opens the browser's own install window (Chrome or Edge, while `canInstall`); also used by the Desktop app page. */
+export async function promptInstall() {
   const w = window as DesktopWindow;
   const event = w.__mgInstall;
   if (!event) return;

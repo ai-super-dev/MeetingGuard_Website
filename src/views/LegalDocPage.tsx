@@ -8,7 +8,8 @@ import { pageMetadata } from "@/lib/seo";
 
 /*
  * Legal pages at the URLs the store listings and the Meta app point to:
- * /privacy-policy, /terms-of-service and /delete-account. The text lives in
+ * /privacy-policy, /terms-of-service and /delete-account, plus /refund-policy
+ * (/es/politica-de-reembolso, M18) that the payment page links to. The text lives in
  * src/content/legal.ts.
  */
 

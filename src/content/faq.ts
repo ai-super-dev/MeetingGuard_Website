@@ -31,7 +31,7 @@ export const faq: Record<Lang, FaqItem[]> = {
     },
     {
       q: "Can I use Meeting Guard AI on my computer?",
-      a: "Yes. Sign in on this website with the same account as the app to see and manage your meetings and tasks in the web agenda. You can also install it as a desktop app on Windows or Mac: from Chrome or Edge, or with Add to Dock in Safari. You create your account in the phone app, and on a computer the alerts ring while the agenda is open.",
+      a: "Yes. Sign in on this website with the same account as the app to see and manage your meetings and tasks in the Meeting Guard AI web app. You can also install it as a desktop app on Windows or Mac: from Chrome or Edge, or with Add to Dock in Safari. You create your account in the phone app, and on a computer the alerts ring while the web app is open.",
     },
     {
       q: "Which languages does it speak?",
@@ -51,7 +51,7 @@ export const faq: Record<Lang, FaqItem[]> = {
     },
     {
       q: "Where are meeting notes and attachments kept?",
-      a: "Your notes for a meeting are private, sync to your other devices and the web agenda, and are never sent to the AI. Attachments (documents, photos, audio and more, up to 50 MB each) stay on the phone where you added them: they aren't uploaded, don't sync to your other devices and aren't shared with participants.",
+      a: "Your notes for a meeting are private, sync to your other devices and the web app, and are never sent to the AI. Attachments (documents, photos, audio and more, up to 50 MB each) stay on the phone where you added them: they aren't uploaded, don't sync to your other devices and aren't shared with participants.",
     },
   ],
   es: [
@@ -81,7 +81,7 @@ export const faq: Record<Lang, FaqItem[]> = {
     },
     {
       q: "¿Puedo usar Meeting Guard AI en mi ordenador?",
-      a: "Sí. Inicia sesión en este sitio web con la misma cuenta que en la app para ver y gestionar tus reuniones y tareas en la agenda web. También puedes instalarla como app de escritorio en Windows o Mac: desde Chrome o Edge, o con Añadir al Dock en Safari. Tu cuenta se crea en la app del teléfono, y en un ordenador las alertas suenan mientras la agenda está abierta.",
+      a: "Sí. Inicia sesión en este sitio web con la misma cuenta que en la app para ver y gestionar tus reuniones y tareas en la app web de Meeting Guard AI. También puedes instalarla como app de escritorio en Windows o Mac: desde Chrome o Edge, o con Añadir al Dock en Safari. Tu cuenta se crea en la app del teléfono, y en un ordenador las alertas suenan mientras la app web está abierta.",
     },
     {
       q: "¿Qué idiomas habla?",
@@ -101,7 +101,7 @@ export const faq: Record<Lang, FaqItem[]> = {
     },
     {
       q: "¿Dónde se guardan las notas y los archivos adjuntos de las reuniones?",
-      a: "Tus notas de una reunión son privadas, se sincronizan con tus otros dispositivos y con la agenda web, y nunca se envían a la IA. Los archivos adjuntos (documentos, fotos, audio y más, de hasta 50 MB cada uno) se quedan en el teléfono donde los añadiste: no se suben, no se sincronizan con tus otros dispositivos y no se comparten con los participantes.",
+      a: "Tus notas de una reunión son privadas, se sincronizan con tus otros dispositivos y con la app web, y nunca se envían a la IA. Los archivos adjuntos (documentos, fotos, audio y más, de hasta 50 MB cada uno) se quedan en el teléfono donde los añadiste: no se suben, no se sincronizan con tus otros dispositivos y no se comparten con los participantes.",
     },
   ],
 };

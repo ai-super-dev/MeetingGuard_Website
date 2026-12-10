@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import {
   MotionConfig,
   motion,
+  useAnimate,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -42,25 +43,40 @@ type RevealProps = HTMLMotionProps<"div"> & {
   distance?: number;
 };
 
-/** Fades + slides its children in the first time they scroll into view. */
+/**
+ * Fades + slides its children in the first time they scroll into view.
+ *
+ * The prerendered HTML always shows the content (search engines read it, and
+ * nothing waits for the scripts). Once the page runs, only blocks that start
+ * below the first screen are hidden and fade in as they are scrolled to; what
+ * is on screen at load stays as it is (Francisco, Dec 10: main content visible
+ * on load, without scrolling).
+ */
 export function Reveal({ delay = 0, from = "up", distance = 28, children, ...rest }: RevealProps) {
-  const offset =
-    from === "left"
-      ? { x: -distance }
-      : from === "right"
-        ? { x: distance }
-        : from === "scale"
-          ? { scale: 0.94 }
-          : { y: distance };
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+
+  useLayoutEffect(() => {
+    const el = scope.current;
+    if (!el || !("IntersectionObserver" in window) || window.matchMedia(REDUCE_QUERY).matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight - 80) return; // on the first screen, or already scrolled past
+    const offset = from === "left" ? { x: -distance } : from === "right" ? { x: distance } : from === "scale" ? { scale: 0.94 } : { y: distance };
+    animate(el, { opacity: 0, filter: "blur(6px)", ...offset }, { duration: 0 });
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        io.disconnect();
+        animate(el, { opacity: 1, filter: "blur(0px)", x: 0, y: 0, scale: 1 }, { duration: 0.9, delay, ease });
+      },
+      { rootMargin: "0px 0px -80px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+    // once per mount, like the old whileInView with once: true
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, filter: "blur(6px)", ...offset }}
-      whileInView={{ opacity: 1, filter: "blur(0px)", x: 0, y: 0, scale: 1 }}
-      viewport={{ once: true, margin: "0px 0px -80px 0px" }}
-      transition={{ duration: 0.9, delay, ease }}
-      {...rest}
-    >
+    <motion.div ref={scope} {...rest}>
       {children}
     </motion.div>
   );

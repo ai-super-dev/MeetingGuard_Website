@@ -80,8 +80,10 @@ export function Footer() {
             <nav aria-label={t.footer.nav}>
               <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 {[
+                  { label: p.pricing, href: href("/pricing") },
                   { label: p.privacy, href: href("/privacy-policy") },
                   { label: p.terms, href: href("/terms-of-service") },
+                  { label: p.refund, href: href("/refund-policy") },
                   { label: p.desktop, href: href("/desktop-app") },
                 ].map((l) => (
                   <li key={l.href}>

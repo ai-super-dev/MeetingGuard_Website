@@ -44,13 +44,14 @@ export function Headline({
 }
 
 /** Check-mark list in the accent colour. */
-export function CheckList({ items, className = "" }: { items: readonly ReactNode[]; className?: string }) {
+/** Checkmarks in the corporate blue of the shield (Francisco, Dec 10); `tone="accent"` for the old red. */
+export function CheckList({ items, className = "", tone = "brand" }: { items: readonly ReactNode[]; className?: string; tone?: "accent" | "brand" }) {
   return (
     <ul className={`space-y-3 ${className}`}>
       {items.map((p, i) => (
         <li key={i} className="flex items-start gap-3 text-[0.95rem] text-white/80">
-          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent/15">
-            <Check className="h-3 w-3 text-accent-soft" strokeWidth={3} aria-hidden />
+          <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full ${tone === "brand" ? "bg-brand/15" : "bg-accent/15"}`}>
+            <Check className={`h-3 w-3 ${tone === "brand" ? "text-brand-soft" : "text-accent-soft"}`} strokeWidth={3} aria-hidden />
           </span>
           {p}
         </li>
@@ -59,11 +60,19 @@ export function CheckList({ items, className = "" }: { items: readonly ReactNode
   );
 }
 
-/** Plain text with any email address turned into a mailto link. */
-function WithEmailLinks({ text }: { text: string }) {
-  return text.split(/([\w.+-]+@[\w-]+\.[\w.]+\w)/).map((part, i) =>
+/**
+ * Plain text with any email address turned into a mailto link and any https://
+ * address into a link (a final period, comma, semicolon or closing bracket stays text).
+ */
+function WithLinks({ text }: { text: string }) {
+  return text.split(/([\w.+-]+@[\w-]+\.[\w.]+\w|https:\/\/[^\s)]*[^\s).,;:])/).map((part, i) =>
     i % 2 ? (
-      <a key={i} href={`mailto:${part}`} className="text-white/85 underline underline-offset-2 hover:text-white">
+      <a
+        key={i}
+        href={part.startsWith("https://") ? part : `mailto:${part}`}
+        {...(part.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        className="break-words text-white/85 underline underline-offset-2 hover:text-white"
+      >
         {part}
       </a>
     ) : (
@@ -83,13 +92,13 @@ export function Prose({ sections }: { sections: readonly { heading: string; body
             typeof block === "string" ? (
               // without a heading, the first paragraph starts at the top of the box
               <p key={i} className="mt-3 leading-relaxed text-white/65 first:mt-0">
-                <WithEmailLinks text={block} />
+                <WithLinks text={block} />
               </p>
             ) : (
               <ul key={i} className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed text-white/65 marker:text-white/30">
                 {block.map((li) => (
                   <li key={li}>
-                    <WithEmailLinks text={li} />
+                    <WithLinks text={li} />
                   </li>
                 ))}
               </ul>
