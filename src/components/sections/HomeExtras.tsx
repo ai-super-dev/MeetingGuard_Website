@@ -7,7 +7,7 @@
  */
 
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Crown, Download, Gift, LayoutDashboard, ListChecks, Monitor, Sparkles, Users, Video, Volume2 } from "lucide-react";
+import { ArrowRight, Bot, CalendarDays, Crown, Download, Gift, LayoutDashboard, ListChecks, Monitor, Sparkles, Users, Video, Volume2 } from "lucide-react";
 import { WaitlistForm } from "@/components/forms/Forms";
 import { Reveal } from "@/components/motion";
 import { CheckList, Headline, Tag } from "@/components/page/blocks";
@@ -163,7 +163,7 @@ export function OnYourComputer() {
 export function PricingTeaser() {
   const t = useT();
   const p = t.pricingTeaser;
-  const icons = [Gift, Sparkles, Crown];
+  const icons = [Gift, Sparkles, Crown, Bot];
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="relative overflow-x-clip py-14 sm:py-[4.5rem]">
       <div className="container-page">
@@ -174,7 +174,7 @@ export function PricingTeaser() {
           />
           <p className="eyebrow relative">{p.eyebrow}</p>
           <Headline id="pricing-title" line1={p.line1} line2={p.line2} className="relative mt-3" />
-          <ul className="relative mx-auto mt-9 grid max-w-3xl gap-3 sm:grid-cols-3">
+          <ul className="relative mx-auto mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {p.plans.map((plan, i) => {
               const Icon = icons[i];
               return (

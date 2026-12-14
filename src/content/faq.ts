@@ -11,7 +11,7 @@ export const faq: Record<Lang, FaqItem[]> = {
     },
     {
       q: "Is Meeting Guard AI free?",
-      a: "Yes, it's free to start: your first 7 days include 10 AI actions (up to 3 a day). Pro includes 100 AI actions per month and Premium 400. Creating meetings and tasks by hand, your reminders and export are always free.",
+      a: "Yes, it's free to start: your first 7 days include 10 AI actions (up to 3 a day), then 10 every month. Pro includes 100 AI actions per month, and Premium and Assistant 400. Premium also includes 3 Requests a month for the executive assistant, and Assistant 25. Creating meetings and tasks by hand, your reminders and export are always free.",
     },
     {
       q: "Are there limits on the AI assistant?",
@@ -61,7 +61,7 @@ export const faq: Record<Lang, FaqItem[]> = {
     },
     {
       q: "¿Meeting Guard AI es gratis?",
-      a: "Sí, es gratis para empezar: tus primeros 7 días incluyen 10 acciones de IA (hasta 3 al día). Pro incluye 100 acciones de IA al mes y Premium 400. Crear reuniones y tareas a mano, tus recordatorios y la exportación son siempre gratis.",
+      a: "Sí, es gratis para empezar: tus primeros 7 días incluyen 10 acciones de IA (hasta 3 al día) y después 10 cada mes. Pro incluye 100 acciones de IA al mes, y Premium y Asistente 400. Premium incluye además 3 encargos al mes para el asistente ejecutivo, y Asistente 25. Crear reuniones y tareas a mano, tus recordatorios y la exportación son siempre gratis.",
     },
     {
       q: "¿El asistente de IA tiene límites?",

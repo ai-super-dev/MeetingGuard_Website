@@ -463,13 +463,14 @@ export const en = {
     eyebrow: "Pricing",
     line1: "Start free.",
     line2: "Upgrade when you're ready.",
-    // the three plans, as the app's Plans screen says them (allowances of November 5, no store trial)
+    // the four plans, as the app's Plans screen says them (1.8.0: src/services/billing.ts and the limits in src/core/aiContract.ts)
     plans: [
-      { name: "Free to start", detail: "10 AI actions in your first 7 days (up to 3 a day)" },
+      { name: "Free to start", detail: "10 AI actions in your first 7 days (up to 3 a day), then 10 every month" },
       { name: "Pro, USD 7.99 a month", detail: "100 AI actions per month" },
-      { name: "Premium, USD 14.99 a month", detail: "400 AI actions per month" },
+      { name: "Premium, USD 14.99 a month", detail: "400 AI actions and 3 Requests per month" },
+      { name: "Assistant, USD 19.99 a month", detail: "400 AI actions, 25 Requests and 250 assistant emails per month" },
     ],
-    note: "Subscriptions are bought inside the app on Google Play or the App Store.",
+    note: "Monthly or yearly, with 2 months free on yearly plans. Subscriptions are bought inside the app on Google Play or the App Store.",
   },
 
   assistantTeaser: {
@@ -477,7 +478,7 @@ export const en = {
     line1: "An executive assistant",
     line2: "that works for you.",
     body: "Delegate by voice. It emails, follows up and books, and you approve every step. You are copied on every email.",
-    addon: "Available as an add-on subscription.",
+    addon: "Included in the Assistant plan with 25 Requests a month. Premium includes 3, and Free 2 to try it.",
     video: {
       src: "/videos/assistant-walkthrough-en.mp4",
       poster: "/videos/assistant-walkthrough-en.jpg",
@@ -952,11 +953,12 @@ export const es: Dict = {
     line1: "Empieza gratis.",
     line2: "Mejora cuando quieras.",
     plans: [
-      { name: "Gratis para empezar", detail: "10 acciones de IA en tus primeros 7 días (hasta 3 al día)" },
+      { name: "Gratis para empezar", detail: "10 acciones de IA en tus primeros 7 días (hasta 3 al día), después 10 cada mes" },
       { name: "Pro, 7,99 USD al mes", detail: "100 acciones de IA al mes" },
-      { name: "Premium, 14,99 USD al mes", detail: "400 acciones de IA al mes" },
+      { name: "Premium, 14,99 USD al mes", detail: "400 acciones de IA y 3 encargos al mes" },
+      { name: "Asistente, 19,99 USD al mes", detail: "400 acciones de IA, 25 encargos y 250 correos del asistente al mes" },
     ],
-    note: "Las suscripciones se compran dentro de la app en Google Play o el App Store.",
+    note: "Al mes o al año, con 2 meses gratis en los planes anuales. Las suscripciones se compran dentro de la app en Google Play o el App Store.",
   },
 
   assistantTeaser: {
@@ -964,7 +966,7 @@ export const es: Dict = {
     line1: "Un asistente ejecutivo",
     line2: "que trabaja para ti.",
     body: "Delega con la voz. Escribe correos, hace seguimiento y reserva, y tú apruebas cada paso. Te copia en cada correo.",
-    addon: "Disponible como suscripción adicional.",
+    addon: "Incluido en el plan Asistente con 25 encargos al mes. Premium incluye 3, y Gratis 2 para probarlo.",
     video: {
       src: "/videos/assistant-walkthrough-es.mp4",
       poster: "/videos/assistant-walkthrough-es.jpg",
