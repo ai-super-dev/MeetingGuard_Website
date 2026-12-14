@@ -285,7 +285,7 @@ export const FREE: Entitlement = { plan: "free", status: "active", expiresAt: nu
 
 /** A missing or unreadable record means Free. */
 export function parseEntitlement(raw: Raw | null): Entitlement {
-  if (!raw || !["free", "pro", "premium"].includes(raw.plan as string) || !["active", "grace_period", "expired", "revoked"].includes(raw.status as string)) return FREE;
+  if (!raw || !["free", "pro", "premium", "assistant"].includes(raw.plan as string) || !["active", "grace_period", "expired", "revoked"].includes(raw.status as string)) return FREE;
   return { plan: raw.plan as Plan, status: raw.status as Entitlement["status"], expiresAt: nullable(raw.expiresAt), source: str(raw.source, "default"), updatedAt: nullable(raw.updatedAt) };
 }
 

@@ -141,7 +141,7 @@ export type Task = {
 export type TaskInput = Pick<Task, "title"> & Partial<Pick<Task, "description" | "dueDate" | "dueTime" | "timezone" | "reminderMinutesBefore" | "meetingId" | "people">>;
 export type TaskPatch = Partial<TaskInput> & { status?: Task["status"] };
 
-export type Plan = "free" | "pro" | "premium";
+export type Plan = "free" | "pro" | "premium" | "assistant";
 
 /** The server-owned plan record (entitlements/{uid}); the web only reads it. */
 export type Entitlement = {

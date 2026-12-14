@@ -10,8 +10,8 @@ import { Button, Dialog, Field, inputClass, useToast } from "@/components/agenda
 import { StoreBadges } from "@/components/ui/StoreBadges";
 import { LIVE } from "@/lib/agenda/config";
 import { useNow } from "@/lib/agenda/hooks";
-import { useA } from "@/lib/agenda/i18n";
-import { ANNUAL_DISCOUNT_PERCENT, effectivePlan, formatUsd, hasStoreSubscription, MANAGE_URL, MONTHLY_AI_ACTIONS, POPULAR, PRICES, type Cycle } from "@/lib/agenda/plans";
+import { useA, type AgendaDict } from "@/lib/agenda/i18n";
+import { ANNUAL_DISCOUNT_PERCENT, effectivePlan, formatUsd, FREE_ACTIONS_PER_MONTH, hasStoreSubscription, MANAGE_URL, MONTHLY_AI_ACTIONS, POPULAR, PRICES, REQUEST_ALLOWANCES, REQUEST_PACK, type Cycle } from "@/lib/agenda/plans";
 import { normalizeAlertTimes } from "@/lib/agenda/records";
 import { travelChoices } from "@/lib/agenda/validation";
 import { AuthError, deleteAccount, displayZone, resetDemo, setDemoPlan, setDisplayZone, signOut, updatePreferences, useAgenda, whatsappStatus, type WhatsAppStatus } from "@/lib/agenda/store";
@@ -20,7 +20,7 @@ import type { AlertIntensity, AlertSoundType, Plan, Preferences, PreferencesPatc
 import { useHref, useLang } from "@/lib/language";
 
 const STORES = ["google_play", "app_store"] as const;
-const PLANS: Plan[] = ["free", "pro", "premium"];
+const PLANS: Plan[] = ["free", "pro", "premium", "assistant"];
 const GREEN = "text-[#1fa37a]";
 
 /** A settings section as in the app: a heading over its rows. */
@@ -204,7 +204,7 @@ function PlanSection() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3 md:items-stretch md:py-3">
+      <div className="grid gap-4 md:grid-cols-2 md:items-stretch xl:grid-cols-4 xl:py-3">
         {PLANS.map((plan) => {
           const isCurrent = plan === current;
           return (
@@ -213,7 +213,7 @@ function PlanSection() {
               aria-label={a.account.plans[plan]}
               aria-current={isCurrent || undefined}
               className={`flex flex-col rounded-2xl border p-5 sm:p-6 ${
-                isCurrent ? "border-white/25 bg-white/[0.07] shadow-[0_18px_60px_rgba(0,0,0,0.45)] md:-my-3 md:py-8" : "surface"
+                isCurrent ? "border-white/25 bg-white/[0.07] shadow-[0_18px_60px_rgba(0,0,0,0.45)] xl:-my-3 xl:py-8" : "surface"
               }`}
             >
               <div className="flex items-start justify-between gap-3">
@@ -257,10 +257,7 @@ function PlanSection() {
               {isCurrent && plan !== "free" && !store && <p className="mt-3 text-[0.8rem] text-white/55">{a.account.granted}</p>}
 
               <ul className="mt-6 space-y-2.5">
-                {(plan === "free"
-                  ? [{ text: a.account.features.introductory }, { text: a.account.features.meetings }, { text: a.account.features.calendars }]
-                  : [{ text: a.account.features.everythingFree, plus: true }, { text: a.account.features.actionsPerMonth(MONTHLY_AI_ACTIONS[plan]) }]
-                ).map((f) => (
+                {planFeatures(plan, a.account.features).map((f) => (
                   <li key={f.text} className={`flex items-start gap-2.5 text-[0.86rem] ${"plus" in f ? "text-white/60" : ""}`}>
                     {"plus" in f ? <CirclePlus className="mt-0.5 h-4 w-4 shrink-0 text-white/50" aria-hidden /> : <Check className={`mt-0.5 h-4 w-4 shrink-0 ${GREEN}`} aria-hidden />}
                     {f.text}
@@ -301,6 +298,30 @@ function PlanSection() {
       )}
     </Section>
   );
+}
+
+type Feature = { text: string; plus?: true };
+
+/** A plan card's lines, as the app's Plans screen lists them (pricingModel planFeatures, with Requests). */
+function planFeatures(plan: Plan, f: AgendaDict["account"]["features"]): Feature[] {
+  const r = REQUEST_ALLOWANCES[plan];
+  switch (plan) {
+    case "free":
+      return [{ text: f.introductory }, { text: f.freeMonthly(FREE_ACTIONS_PER_MONTH) }, { text: f.requestsTaste(r.requests) }, { text: f.meetings }, { text: f.calendars }];
+    case "pro":
+      return [{ text: f.actionsPerMonth(MONTHLY_AI_ACTIONS.pro) }, { text: f.everythingFree, plus: true }];
+    case "premium":
+      return [{ text: f.actionsPerMonth(MONTHLY_AI_ACTIONS.premium) }, { text: f.requestsPerMonth(r.requests) }, { text: f.everythingFree, plus: true }];
+    case "assistant":
+      return [
+        { text: f.actionsPerMonth(MONTHLY_AI_ACTIONS.assistant) },
+        { text: f.requestsPerMonth(r.requests) },
+        { text: f.emailsPerMonth(r.emails) },
+        { text: f.voicePerMonth(r.voiceMinutes) },
+        { text: f.packs(REQUEST_PACK) },
+        { text: f.everythingPremium, plus: true },
+      ];
+  }
 }
 
 function Price({ plan, cycle }: { plan: Plan; cycle: Cycle }) {
