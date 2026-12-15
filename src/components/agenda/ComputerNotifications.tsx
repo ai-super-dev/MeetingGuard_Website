@@ -3,7 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { BellRing } from "lucide-react";
-import { changed, mayNotify, notificationTag, onChange, permission, setSwitch, switchOn } from "@/lib/agenda/computerNotifications";
+import { changed, mayNotify, notificationTag, onChange, permission, setSwitch, showNotification, switchOn } from "@/lib/agenda/computerNotifications";
 import { useA } from "@/lib/agenda/i18n";
 import { assistantShown, useMatterList } from "@/lib/agenda/matters";
 import { useAgenda } from "@/lib/agenda/store";
@@ -89,21 +89,18 @@ function RequestWatcher({ uid }: { uid: string }) {
     const { a: dict, lang: l, href: link, router: nav } = latest.current;
     for (const m of fresh) {
       const title = m.title.trim().slice(0, 120) || dict.dashboard.requests.title;
-      try {
-        const n = new Notification(dict.desktop.requestHeading, {
-          body: dict.desktop.requestNeedsYou(title),
-          icon: ICON,
-          tag: notificationTag.request(m.id),
-          lang: l,
-        });
-        n.onclick = () => {
-          window.focus();
-          nav.push(link(`/app/assistant?m=${encodeURIComponent(m.id)}`));
-          n.close();
-        };
-      } catch {
+      const page = link(`/app/assistant?m=${encodeURIComponent(m.id)}`);
+      // the same notification as the server's push for this request (same tag): one, not two
+      showNotification(dict.desktop.requestHeading, {
+        body: dict.desktop.requestNeedsYou(title),
+        icon: ICON,
+        tag: notificationTag.request(m.id),
+        lang: l,
+        url: page,
+        onClick: () => nav.push(page),
+      }).catch(() => {
         // the browser refused it (for example a closed permission): nothing else to do
-      }
+      });
     }
   }, [list]);
 

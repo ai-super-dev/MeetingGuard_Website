@@ -47,7 +47,11 @@
     }
     var reload = function () { location.reload(); };
     document.getElementById("retry").addEventListener("click", reload);
-    window.addEventListener("online", reload);
+    // only a real reconnect: the browser can send "online" while still offline (for example while
+    // another page of the app opens), and reloading then would cancel that page
+    window.addEventListener("online", function () {
+      if (navigator.onLine) reload();
+    });
   })();
 </script>
 </body>

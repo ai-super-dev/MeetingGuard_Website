@@ -23,7 +23,7 @@ import { usePathname } from "next/navigation";
 import { AlarmClock, Bell, BellOff, BellRing, ChevronDown, ChevronUp, Navigation, Video, X } from "lucide-react";
 import { AlertFeedback, type FeedbackRequest } from "@/lib/agenda/alertSound";
 import { alertPhase, CATCH_UP_MS, dueAlerts, planAlerts, snoozeAlert, snoozeChoices, snoozeId, stopKey, type DueAlert, type Snooze } from "@/lib/agenda/alerts";
-import { changed, mayNotify, notificationTag } from "@/lib/agenda/computerNotifications";
+import { changed, closeNotification, mayNotify, notificationTag, showNotification } from "@/lib/agenda/computerNotifications";
 import { directionsAddress, directionsUrl } from "@/lib/agenda/directions";
 import { useA, type AgendaDict } from "@/lib/agenda/i18n";
 import { displayZone, joinUrl, useAgenda } from "@/lib/agenda/store";
@@ -209,7 +209,10 @@ function MeetingAlerts() {
   const activeRef = useRef<Active[]>([]);
   const plan = useRef<{ at: number; items: DueAlert[] }>({ at: 0, items: [] });
   const feedback = useRef(new Map<string, AlertFeedback>());
-  const notes = useRef(new Map<string, Notification>());
+  // the notifications on screen, by alert: its tag, and the plain one when the browser has no service worker
+  const notes = useRef(new Map<string, { tag: string; plain: Notification | null }>());
+  // snoozed by itself with nobody there: its notification stays until the snooze rings again (same tag, it replaces it)
+  const keepNote = useRef(new Set<string>());
 
   useEffect(() => {
     latest.current = { uid, meetings: s.meetings, prefs: s.prefs, a, lang, zone };
@@ -242,7 +245,10 @@ function MeetingAlerts() {
     }
     for (const [id, n] of notes.current) {
       if (!list.some((x) => x.id === id)) {
-        n.close();
+        if (!keepNote.current.delete(id)) {
+          n.plain?.close();
+          void closeNotification(n.tag);
+        }
         notes.current.delete(id);
       }
     }
@@ -282,21 +288,21 @@ function MeetingAlerts() {
       const tag = notificationTag.meeting(alert.meetingId, alert.start);
       // the new one replaces an older notification with this tag: never close it through the old one
       for (const [id, old] of notes.current) if (old.tag === tag) notes.current.delete(id);
-      try {
-        const n = new Notification(words.notification, {
-          body: words.place ? `${words.range} · ${words.place}` : words.range,
-          icon: ICON,
-          // one notification per meeting: a later reminder for it replaces the earlier one, and a server push for it too
-          tag,
-          lang: l,
-          requireInteraction: alert.intensity === "max",
-        });
-        n.onclick = () => {
-          window.focus();
-          n.close();
-        };
-        notes.current.set(alert.id, n);
-      } catch {}
+      const note = { tag, plain: null as Notification | null };
+      notes.current.set(alert.id, note);
+      // one notification per meeting: a later reminder for it replaces the earlier one, and a server push for it too
+      showNotification(words.notification, {
+        body: words.place ? `${words.range} · ${words.place}` : words.range,
+        icon: ICON,
+        tag,
+        lang: l,
+        requireInteraction: alert.intensity === "max",
+      }).then(
+        (plain) => {
+          note.plain = plain;
+        },
+        () => {},
+      );
     };
 
     const tick = () => {
@@ -347,7 +353,10 @@ function MeetingAlerts() {
       // the full-screen one snoozes itself, the light one hides itself
       for (const x of onScreen(activeRef.current)) {
         if (x.shownAt === null) continue;
-        if (x.intensity === "max" && at - x.shownAt >= AUTO_SNOOZE_MS) resolve.current(x, snoozeChoices(prefs.snoozeMinutes)[0]);
+        if (x.intensity === "max" && at - x.shownAt >= AUTO_SNOOZE_MS) {
+          if (notes.current.has(x.id)) keepNote.current.add(x.id);
+          resolve.current(x, snoozeChoices(prefs.snoozeMinutes)[0]);
+        }
         else if (x.intensity === "light" && at - x.shownAt >= LIGHT_HIDE_MS) resolve.current(x);
       }
       if (activeRef.current.length) setNow(at);
@@ -380,7 +389,10 @@ function MeetingAlerts() {
       window.removeEventListener("pagehide", release);
       for (const f of sounds.values()) f.stop();
       sounds.clear();
-      for (const n of shown.values()) n.close();
+      for (const n of shown.values()) {
+        n.plain?.close();
+        void closeNotification(n.tag);
+      }
       shown.clear();
       activeRef.current = [];
       release();
