@@ -7,7 +7,7 @@ import { changed, mayNotify, notificationTag, onChange, permission, setSwitch, s
 import { useA } from "@/lib/agenda/i18n";
 import { assistantShown, useMatterList } from "@/lib/agenda/matters";
 import { useAgenda } from "@/lib/agenda/store";
-import { syncWebPush, webPushReady } from "@/lib/agenda/webPush";
+import { retryForgetWebPush, syncWebPush, webPushReady } from "@/lib/agenda/webPush";
 import { useHref, useLang } from "@/lib/language";
 import { splitPath } from "@/lib/routes";
 import { isLeader } from "./MeetingAlerts";
@@ -26,8 +26,23 @@ const ICON = "/icons/app_icon.png";
 /** In the agenda's document, next to the meeting alerts. Not on the sign-in page or a guest's invitation. */
 export function ComputerNotifications() {
   const { path } = splitPath(usePathname());
+  useForgetAgain();
   if (path === "/app/sign-in" || path === "/app/invite") return null;
   return <Watchers />;
+}
+
+/**
+ * A sign-out or switch-off that could not remove this browser's push address
+ * (offline): dropped when the app opens, also on the sign-in page, and when the
+ * connection comes back.
+ */
+function useForgetAgain() {
+  useEffect(() => {
+    const retry = () => void retryForgetWebPush().catch(() => undefined);
+    retry();
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, []);
 }
 
 /** Reads the switch and the browser's permission again whenever they may have changed. */
@@ -108,6 +123,11 @@ function RequestWatcher({ uid }: { uid: string }) {
 }
 
 /** Profile > Alerts: notifications on this computer, on or off (this browser only). */
+/** Chrome or Edge (and other Chromium browsers): pushes with the app closed need the browser running in the background. */
+function chromium() {
+  return typeof navigator !== "undefined" && /\b(Chrome|Chromium|Edg)\//.test(navigator.userAgent);
+}
+
 export function ComputerNotificationsSetting() {
   const a = useA();
   const t = a.desktop;
@@ -148,6 +168,11 @@ export function ComputerNotificationsSetting() {
         <span className="block text-[0.82rem] leading-snug text-white/55" data-computer-notifications-text>
           {text}
         </span>
+        {on && webPushReady() && (
+          <span className="mt-1 block text-[0.78rem] leading-snug text-white/45" data-computer-notifications-hint>
+            {t.notifyHint(chromium())}
+          </span>
+        )}
       </span>
       <button
         type="button"

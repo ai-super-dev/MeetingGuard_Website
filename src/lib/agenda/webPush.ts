@@ -19,6 +19,8 @@ import { WEB_PUSH_KEY } from "./config";
 
 const ID_KEY = "mg-installation-id";
 const SENT_KEY = "mg-web-push-sent";
+/** Set while this browser still holds a push address that a sign-out or switch-off could not remove. */
+const FORGET_KEY = "mg-web-push-forget";
 const CALL_MS = 15_000;
 
 export function webPushReady(): boolean {
@@ -63,6 +65,21 @@ function sessionSet(key: string, value: string | null) {
   } catch {}
 }
 
+function localGet(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function localSet(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {}
+}
+
 async function workerRegistration() {
   try {
     return (await navigator.serviceWorker.getRegistration("/")) ?? null;
@@ -84,6 +101,8 @@ async function call(name: string, data: unknown) {
 export async function syncWebPush(uid: string, lang: Lang): Promise<void> {
   if (!webPushReady()) return;
   if (!mayNotify()) return forgetWebPush();
+  // an address a sign-out could not remove is dropped before this account registers a new one
+  await retryForgetWebPush();
   const reg = await workerRegistration();
   if (!reg) return;
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(WEB_PUSH_KEY) }));
@@ -104,13 +123,44 @@ export async function syncWebPush(uid: string, lang: Lang): Promise<void> {
 export async function forgetWebPush(): Promise<void> {
   if (!webPushReady()) return;
   sessionSet(SENT_KEY, null);
-  const reg = await workerRegistration();
-  const sub = reg ? await reg.pushManager.getSubscription() : null;
-  if (!sub) return;
+  // marked first, so a window closed in the middle still drops the address next time (retryForgetWebPush)
+  localSet(FORGET_KEY, "1");
+  // first this browser's own address, which works offline: a push to a removed address never shows,
+  // and the push service then tells the server it is gone (404/410), so the server drops the device
+  await dropSubscription();
   try {
     await call("unregisterWebPush", { installationId: installationId() });
   } catch {
-    // signed out already or offline: the server drops the address when the push service says it is gone
+    // offline or signed out already: the address is gone (or dropped later by retryForgetWebPush), the server learns it at its next send
   }
-  await sub.unsubscribe().catch(() => false);
+}
+
+let retrying: Promise<void> | null = null;
+
+/**
+ * A sign-out or switch-off that could not remove this browser's address (no
+ * connection, window closed in time): tried again when the app opens or the
+ * connection comes back. Needs no account, so it also works after a sign-out.
+ */
+export function retryForgetWebPush(): Promise<void> {
+  if (!webPushReady() || localGet(FORGET_KEY) !== "1") return Promise.resolve();
+  // one try at a time: a second one could otherwise drop the address a new registration just made
+  retrying ??= dropSubscription()
+    .then(() => undefined)
+    .finally(() => {
+      retrying = null;
+    });
+  return retrying;
+}
+
+
+/** Ends this browser's push subscription; true when none is left. */
+async function dropSubscription(): Promise<boolean> {
+  const reg = await workerRegistration();
+  if (!reg) return false;
+  const sub = await reg.pushManager.getSubscription().catch(() => undefined);
+  if (sub === undefined) return false;
+  const gone = !sub || (await sub.unsubscribe().catch(() => false));
+  if (gone) localSet(FORGET_KEY, null);
+  return gone;
 }

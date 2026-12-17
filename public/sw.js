@@ -74,6 +74,34 @@ function text(value, max) {
   return typeof value === "string" ? value.slice(0, max) : "";
 }
 
+/**
+ * A meeting alert from the server says the start time in the account's time
+ * zone ("Starts in 5 minutes, at 10:30 AM."). On a computer in another zone
+ * (travelling) that time does not match the clock, so it shows the computer's
+ * own time with its zone ("at 7:30 AM GMT+1"). The start comes from the tag
+ * (meeting:{id}:{startMs}); other pushes stay as they are.
+ */
+function localTime(body, tag, path) {
+  const match = /^meeting:.+:(\d{12,14})$/.exec(tag);
+  if (!match || !body.endsWith(".")) return body;
+  const es = /^\/es\//.test(path);
+  const at = es ? ", a las " : ", at ";
+  const cut = body.lastIndexOf(at);
+  if (cut < 0) return body;
+  const start = new Date(Number(match[1]));
+  try {
+    const clock = (zoneName) =>
+      new Intl.DateTimeFormat(es ? "es-ES" : "en-US", { hour: "numeric", minute: "2-digit", ...(zoneName ? { timeZoneName: "short" } : {}) })
+        .format(start)
+        .replace(/[\u202f\u00a0]/g, " ");
+    // the same time as the server wrote: this computer is in the account's zone
+    if (clock(false) === body.slice(cut + at.length, -1)) return body;
+    return `${body.slice(0, cut + at.length)}${clock(true)}.`;
+  } catch {
+    return body;
+  }
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -82,14 +110,14 @@ self.addEventListener("push", (event) => {
     data = {};
   }
   const title = text(data.title, 120) || "Meeting Guard AI";
+  const tag = text(data.tag, 200);
   const options = {
-    body: text(data.body, 300),
+    body: localTime(text(data.body, 300), tag, safePath(data.url)),
     icon: "/icons/desktop-192.png",
     badge: "/icons/desktop-192.png",
     data: { url: safePath(data.url) },
     requireInteraction: data.requireInteraction === true,
   };
-  const tag = text(data.tag, 200);
   if (tag) options.tag = tag;
   event.waitUntil(self.registration.showNotification(title, options));
 });

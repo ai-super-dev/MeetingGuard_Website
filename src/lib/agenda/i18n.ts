@@ -140,6 +140,8 @@ export const agendaEn = {
     notifyTitle: "Notifications on this computer",
     notifyOn: (requests: boolean, closed: boolean) =>
       `${requests ? "Meeting alerts and requests that need you appear" : "Meeting alerts appear"} as notifications on this computer${closed ? ", also when Meeting Guard AI is closed." : " while Meeting Guard AI is open."}`,
+    notifyHint: (chromium: boolean) =>
+      `${chromium ? "With the app closed, alerts need Chrome or Edge to keep running in the background (browser settings, System). " : ""}Turn this off before you uninstall the app${chromium ? ", and keep it on in only one browser" : ""}.`,
     notifyOff: "Off on this computer. Your phone keeps its own alerts.",
     notifyAsk: "Turn this on and allow notifications when your browser asks.",
     notifyBlocked: "Your browser blocks notifications for Meeting Guard AI. Allow them in the site settings (the icon next to the address), then come back here.",
@@ -885,6 +887,8 @@ export const agendaEs: AgendaDict = {
     notifyTitle: "Notificaciones en este ordenador",
     notifyOn: (requests: boolean, closed: boolean) =>
       `${requests ? "Las alertas de reuniones y los encargos que te necesitan aparecen" : "Las alertas de reuniones aparecen"} como notificaciones en este ordenador${closed ? ", también cuando Meeting Guard AI está cerrado." : " mientras Meeting Guard AI está abierto."}`,
+    notifyHint: (chromium: boolean) =>
+      `${chromium ? "Con la app cerrada, las alertas necesitan que Chrome o Edge sigan funcionando en segundo plano (ajustes del navegador, Sistema). " : ""}Desactívalas antes de desinstalar la app${chromium ? " y mantenlas activadas en un solo navegador" : ""}.`,
     notifyOff: "Desactivadas en este ordenador. Tu teléfono mantiene sus propias alertas.",
     notifyAsk: "Actívalas y permite las notificaciones cuando el navegador te lo pregunte.",
     notifyBlocked: "Tu navegador bloquea las notificaciones de Meeting Guard AI. Permítelas en los ajustes del sitio (el icono junto a la dirección) y vuelve aquí.",

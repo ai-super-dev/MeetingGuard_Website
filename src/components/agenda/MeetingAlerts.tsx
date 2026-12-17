@@ -27,7 +27,7 @@ import { changed, closeNotification, mayNotify, notificationTag, showNotificatio
 import { directionsAddress, directionsUrl } from "@/lib/agenda/directions";
 import { useA, type AgendaDict } from "@/lib/agenda/i18n";
 import { displayZone, joinUrl, useAgenda } from "@/lib/agenda/store";
-import { fmtRange, fmtTime, MINUTE } from "@/lib/agenda/time";
+import { deviceZone, fmtRange, fmtTime, MINUTE, zoneShort } from "@/lib/agenda/time";
 import type { Meeting, Preferences } from "@/lib/agenda/types";
 import { useLang } from "@/lib/language";
 import { splitPath, type Lang } from "@/lib/routes";
@@ -291,8 +291,12 @@ function MeetingAlerts() {
       const note = { tag, plain: null as Notification | null };
       notes.current.set(alert.id, note);
       // one notification per meeting: a later reminder for it replaces the earlier one, and a server push for it too
+      // a notification sits next to the computer's clock: travelling in another zone, it says the computer's time and zone
+      const here = deviceZone();
+      const local = fmtRange(new Date(alert.start), new Date(alert.end), l, here);
+      const range = local === words.range ? words.range : `${local} ${zoneShort(here, new Date(alert.start), l)}`;
       showNotification(words.notification, {
-        body: words.place ? `${words.range} · ${words.place}` : words.range,
+        body: words.place ? `${range} · ${words.place}` : range,
         icon: ICON,
         tag,
         lang: l,

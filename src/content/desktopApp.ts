@@ -95,8 +95,10 @@ export const desktopAppContent: Record<Lang, DesktopAppContent> = {
       "There is nothing to download: the app comes from the website and updates by itself.",
       "It needs an internet connection for your meetings and tasks, like the web app.",
       "Notifications: allow them when your browser asks, or turn them on in Profile, under Notifications on this computer.",
+      "With the app closed, alerts arrive while Chrome or Edge keeps running in the background. Keep that allowed in the browser's System settings, and after you restart your computer, open the browser or the app once.",
+      "Installed in both Chrome and Edge? Each one shows its own notifications, so every alert appears twice. Keep Notifications on this computer on in only one of them.",
       "Firefox cannot install apps. In Firefox, use the web app in a tab.",
-      "To remove it on Windows, or on a Mac with Chrome or Edge, open the app's menu (the three dots at the top) and choose Uninstall. On a Mac with Safari, drag Meeting Guard AI from the Applications folder in your home folder to the Trash.",
+      "Before you remove it, turn off Notifications on this computer in Profile: the browser keeps its permission, so alerts could still arrive. Then, on Windows, or on a Mac with Chrome or Edge, open the app's menu (the three dots at the top) and choose Uninstall. On a Mac with Safari, drag Meeting Guard AI from the Applications folder in your home folder to the Trash.",
     ],
   },
   es: {
@@ -148,8 +150,10 @@ export const desktopAppContent: Record<Lang, DesktopAppContent> = {
       "No hay nada que descargar: la app viene de la web y se actualiza sola.",
       "Necesita conexión a internet para tus reuniones y tareas, como la app web.",
       "Notificaciones: permítelas cuando el navegador te lo pregunte, o actívalas en Perfil, en Notificaciones en este ordenador.",
+      "Con la app cerrada, las alertas llegan mientras Chrome o Edge siguen funcionando en segundo plano. Deja eso permitido en los ajustes de Sistema del navegador y, después de reiniciar el ordenador, abre el navegador o la app una vez.",
+      "¿La instalaste en Chrome y en Edge? Cada uno muestra sus propias notificaciones, así que cada alerta aparece dos veces. Deja Notificaciones en este ordenador activadas solo en uno de ellos.",
       "Firefox no puede instalar apps. En Firefox, usa la app web en una pestaña.",
-      "Para quitarla en Windows, o en un Mac con Chrome o Edge, abre el menú de la app (los tres puntos de arriba) y elige Desinstalar. En un Mac con Safari, arrastra Meeting Guard AI desde la carpeta Aplicaciones de tu carpeta de inicio a la Papelera.",
+      "Antes de quitarla, desactiva Notificaciones en este ordenador en Perfil: el navegador conserva su permiso, así que podrían seguir llegando alertas. Después, en Windows, o en un Mac con Chrome o Edge, abre el menú de la app (los tres puntos de arriba) y elige Desinstalar. En un Mac con Safari, arrastra Meeting Guard AI desde la carpeta Aplicaciones de tu carpeta de inicio a la Papelera.",
     ],
   },
 };

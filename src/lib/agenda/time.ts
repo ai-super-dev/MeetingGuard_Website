@@ -189,6 +189,11 @@ export function fmtDuration(minutes: number) {
   return [h ? `${h} h` : "", m || !h ? `${m} min` : ""].filter(Boolean).join(" ");
 }
 
+/** "GMT+1" (or "CET") alone: the zone's short name at an instant. */
+export function zoneShort(zone: string, date: Date, lang: Lang) {
+  return format(lang, zone, { timeZoneName: "short" }).formatToParts(date).find((p) => p.type === "timeZoneName")?.value ?? zone;
+}
+
 /** "GMT+1" style label of a zone at an instant. */
 export function zoneLabel(zone: string, date: Date, lang: Lang) {
   const part = format(lang, zone, { timeZoneName: "short" })
