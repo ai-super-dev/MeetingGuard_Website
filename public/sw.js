@@ -78,17 +78,20 @@ function text(value, max) {
  * A meeting alert from the server says the start time in the account's time
  * zone ("Starts in 5 minutes, at 10:30 AM."). On a computer in another zone
  * (travelling) that time does not match the clock, so it shows the computer's
- * own time with its zone ("at 7:30 AM GMT+1"). The start comes from the tag
+ * own time with its zone ("at 7:30 AM GMT+1"). The start comes from the
+ * payload's startMs when the server sends it, else from the tag
  * (meeting:{id}:{startMs}); other pushes stay as they are.
  */
-function localTime(body, tag, path) {
+function localTime(body, tag, path, startMs) {
   const match = /^meeting:.+:(\d{12,14})$/.exec(tag);
   if (!match || !body.endsWith(".")) return body;
+  // the server may also send the start itself (startMs); the tag carries the same instant
+  const ms = Number.isFinite(startMs) && startMs > 0 ? startMs : Number(match[1]);
   const es = /^\/es\//.test(path);
   const at = es ? ", a las " : ", at ";
   const cut = body.lastIndexOf(at);
   if (cut < 0) return body;
-  const start = new Date(Number(match[1]));
+  const start = new Date(ms);
   try {
     const clock = (zoneName) =>
       new Intl.DateTimeFormat(es ? "es-ES" : "en-US", { hour: "numeric", minute: "2-digit", ...(zoneName ? { timeZoneName: "short" } : {}) })
@@ -112,7 +115,7 @@ self.addEventListener("push", (event) => {
   const title = text(data.title, 120) || "Meeting Guard AI";
   const tag = text(data.tag, 200);
   const options = {
-    body: localTime(text(data.body, 300), tag, safePath(data.url)),
+    body: localTime(text(data.body, 300), tag, safePath(data.url), data.startMs),
     icon: "/icons/desktop-192.png",
     badge: "/icons/desktop-192.png",
     data: { url: safePath(data.url) },

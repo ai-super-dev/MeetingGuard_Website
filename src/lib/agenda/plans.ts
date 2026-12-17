@@ -2,8 +2,9 @@
  * Plans. The web reads the same entitlement record as the app and works out
  * the plan the same way. Plans differ in AI actions and in Requests (the
  * executive assistant): meetings, tasks, alerts and calendars are in every
- * plan. The cards follow the app's Plans screen (1.8.0). Subscriptions are
- * bought and managed only in the stores for now; there is no web checkout.
+ * plan. The cards follow the app's Plans screen (1.8.0). On the web a plan is
+ * bought on the payment page (pay.meetingguard.ai, sold by Paddle), opened by
+ * the Plans button (./billing.ts); on phones in the stores.
  */
 
 import type { Entitlement, Plan } from "./types";

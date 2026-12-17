@@ -9,6 +9,7 @@ import { ChoiceChips, Helper, Subheading, Switch, ToggleChip } from "@/component
 import { Button, Dialog, Field, inputClass, useToast } from "@/components/agenda/ui";
 import { StoreBadges } from "@/components/ui/StoreBadges";
 import { LIVE } from "@/lib/agenda/config";
+import { openPlans, type PlansFailure } from "@/lib/agenda/billing";
 import { useNow } from "@/lib/agenda/hooks";
 import { useA, type AgendaDict } from "@/lib/agenda/i18n";
 import { ANNUAL_DISCOUNT_PERCENT, effectivePlan, formatUsd, FREE_ACTIONS_PER_MONTH, hasStoreSubscription, MANAGE_URL, MONTHLY_AI_ACTIONS, POPULAR, PRICES, REQUEST_ALLOWANCES, REQUEST_PACK, type Cycle } from "@/lib/agenda/plans";
@@ -177,7 +178,8 @@ function PlanSection() {
   const s = useAgenda();
   const now = useNow();
   const [cycle, setCycle] = useState<Cycle>("monthly");
-  const [getting, setGetting] = useState<Plan | null>(null);
+  const [opening, setOpening] = useState<Plan | null>(null);
+  const [failed, setFailed] = useState<PlansFailure | null>(null);
   const [managing, setManaging] = useState(false);
   const e = s.entitlement;
   const current = effectivePlan(e, now);
@@ -246,8 +248,23 @@ function PlanSection() {
                 ) : plan === "free" ? (
                   <p className="flex h-10 items-center justify-center rounded-lg border border-dashed border-white/12 text-[0.84rem] text-white/50">{a.account.included}</p>
                 ) : (
-                  <Button variant="primary" className="w-full" onClick={() => setGetting(plan)}>
-                    {a.account.getInApp}
+                  <Button
+                    variant="primary"
+                    className="w-full"
+                    disabled={!!opening}
+                    aria-busy={opening === plan || undefined}
+                    data-plans-button
+                    onClick={() => {
+                      // the payment page (pay.meetingguard.ai) with a one-time code, opened right on the click
+                      setFailed(null);
+                      setOpening(plan);
+                      void openPlans(lang).then((why) => {
+                        setOpening(null);
+                        setFailed(why);
+                      });
+                    }}
+                  >
+                    {opening === plan ? a.account.opening : a.account.getOnWeb}
                   </Button>
                 )}
               </div>
@@ -268,15 +285,17 @@ function PlanSection() {
           );
         })}
       </div>
-      <p className="mt-5 text-center text-[0.76rem] text-white/45">{a.account.priceNote}</p>
-
-      {getting && (
-        <Dialog title={a.account.getTitle(a.account.plans[getting])} onClose={() => setGetting(null)} size="sm">
-          <p className="text-[0.88rem] leading-relaxed text-white/75">{a.account.getBody}</p>
-          {store && current !== "free" && <p className="mt-3 text-[0.84rem] leading-relaxed text-white/60">{a.account.getManaged}</p>}
-          <StoreBadges className="mt-5" height={40} />
-        </Dialog>
+      {failed && (
+        <p role="alert" className="mt-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-center text-[0.85rem]" data-plans-error>
+          {a.account.plansFailed[failed]}
+        </p>
       )}
+      <p className="mt-5 text-center text-[0.76rem] text-white/45">{a.account.priceNote}</p>
+      <div className="mt-6 flex flex-col items-center gap-3 text-center" data-plans-phone>
+        <p className="text-[0.84rem] text-white/60">{a.account.phoneLine}</p>
+        <StoreBadges height={40} />
+      </div>
+
       {managing && (
         <Dialog title={a.account.manage} onClose={() => setManaging(false)} size="sm">
           {e.status === "grace_period" && <p className="mb-4 text-[0.86rem] text-warm">{a.account.grace}</p>}
