@@ -41,7 +41,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       "path": "/privacy-policy",
       "title": "Privacy Policy",
       "description": "How Meeting Guard AI collects, uses and protects your data.",
-      "updated": "Last updated: November 27, 2026",
+      "updated": "Last updated: December 17, 2026",
       "intro": [
         "This policy explains what information the Meeting Guard AI app collects, how we use it, who we share it with and the choices you have. Meeting Guard AI is provided by AETERNUM TECH LTD (\"we\", \"us\")."
       ],
@@ -317,7 +317,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       "path": "/terms-of-service",
       "title": "Terms of Service",
       "description": "The terms for using the Meeting Guard AI app.",
-      "updated": "Last updated: November 9, 2026",
+      "updated": "Last updated: December 17, 2026",
       "intro": [
         "Please read these terms carefully. They explain the rules for using Meeting Guard AI and what you can expect from us."
       ],
@@ -460,7 +460,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       "path": "/refund-policy",
       "title": "Refund policy",
       "description": "Refunds and cancellations for Meeting Guard AI plans and the Requests pack, on the web and in the app stores.",
-      "updated": "Last updated: December 2026",
+      "updated": "Last updated: December 17, 2026",
       "intro": [
         "This policy covers purchases of Meeting Guard AI plans and the Requests pack."
       ],
@@ -538,7 +538,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       "path": "/privacy-policy",
       "title": "Política de privacidad",
       "description": "Cómo Meeting Guard AI recopila, usa y protege tus datos.",
-      "updated": "Última actualización: 27 de noviembre de 2026",
+      "updated": "Última actualización: 17 de diciembre de 2026",
       "intro": [
         "Esta política explica qué información recoge la app Meeting Guard AI, cómo la usamos, con quién la compartimos y qué opciones tienes. Meeting Guard AI es un servicio de AETERNUM TECH LTD (\"nosotros\")."
       ],
@@ -814,7 +814,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       "path": "/terms-of-service",
       "title": "Términos del servicio",
       "description": "Los términos para usar la app Meeting Guard AI.",
-      "updated": "Última actualización: 9 de noviembre de 2026",
+      "updated": "Última actualización: 17 de diciembre de 2026",
       "intro": [
         "Lee estos términos con atención. Explican las normas para usar Meeting Guard AI y lo que puedes esperar de nosotros."
       ],
@@ -957,7 +957,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       "path": "/refund-policy",
       "title": "Política de reembolso",
       "description": "Reembolsos y cancelaciones de los planes de Meeting Guard AI y del paquete de encargos, en la web y en las tiendas de apps.",
-      "updated": "Última actualización: diciembre de 2026",
+      "updated": "Última actualización: 17 de diciembre de 2026",
       "intro": [
         "Esta política cubre las compras de planes de Meeting Guard AI y del paquete de encargos."
       ],
