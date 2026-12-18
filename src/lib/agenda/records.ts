@@ -6,7 +6,7 @@
  */
 
 import { dayKey, isDayKey, isTimeKey, isValidZone, timeKey } from "./time";
-import type { Entitlement, ExternalRefs, Meeting, MeetingInput, MeetingPatch, MeetingSource, Participant, Plan, Preferences, RecurrenceRule, Task, TaskInput, TaskPatch } from "./types";
+import type { Entitlement, ExternalRefs, Meeting, MeetingInput, MeetingPatch, MeetingSource, Note, NoteCategory, NoteInput, Participant, Plan, Preferences, RecurrenceRule, Task, TaskInput, TaskPatch } from "./types";
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const SOURCES: MeetingSource[] = ["manual", "ai_chat", "whatsapp", "google", "device", "outlook"];
@@ -279,6 +279,39 @@ export function parseTask(id: string, raw: Raw): Task | null {
   };
 }
 
+/* ---------- Notes ---------- */
+
+export const NOTE_CATEGORIES: NoteCategory[] = ["general", "work", "ideas", "personal"];
+export const NOTE_TITLE_MAX = 200;
+export const NOTE_CONTENT_MAX = 20_000;
+
+export function buildNote(input: NoteInput, ctx: { id: string; userId: string; now: string }): Note {
+  return { id: ctx.id, userId: ctx.userId, ...input, title: input.title.trim(), createdAt: ctx.now, updatedAt: ctx.now };
+}
+
+/** The stored document, without the id. */
+export function noteToDoc(n: Note): Raw {
+  const out: Raw = { ...n };
+  delete out.id;
+  return out;
+}
+
+/** A stored note, or null when the document isn't a valid note (skipped, as in the app). */
+export function parseNote(id: string, raw: Raw): Note | null {
+  if (!ID.test(id) || typeof raw.title !== "string" || !raw.title || !isIso(raw.createdAt) || !isIso(raw.updatedAt)) return null;
+  return {
+    id,
+    userId: str(raw.userId),
+    title: raw.title,
+    content: str(raw.content),
+    category: NOTE_CATEGORIES.includes(raw.category as NoteCategory) ? (raw.category as NoteCategory) : "general",
+    meetingId: typeof raw.meetingId === "string" && ID.test(raw.meetingId) ? raw.meetingId : null,
+    pinned: raw.pinned === true,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+  };
+}
+
 /* ---------- Plan and preferences ---------- */
 
 export const FREE: Entitlement = { plan: "free", status: "active", expiresAt: null, source: "default", updatedAt: null };
@@ -286,7 +319,7 @@ export const FREE: Entitlement = { plan: "free", status: "active", expiresAt: nu
 /** A missing or unreadable record means Free. */
 export function parseEntitlement(raw: Raw | null): Entitlement {
   if (!raw || !["free", "pro", "premium", "assistant"].includes(raw.plan as string) || !["active", "grace_period", "expired", "revoked"].includes(raw.status as string)) return FREE;
-  return { plan: raw.plan as Plan, status: raw.status as Entitlement["status"], expiresAt: nullable(raw.expiresAt), source: str(raw.source, "default"), updatedAt: nullable(raw.updatedAt) };
+  return { plan: raw.plan as Plan, status: raw.status as Entitlement["status"], expiresAt: nullable(raw.expiresAt), source: str(raw.source, "default"), updatedAt: nullable(raw.updatedAt), startedAt: nullable(raw.startedAt) };
 }
 
 // the app's defaults (src/core/types.ts DEFAULT_PREFERENCES)
@@ -312,6 +345,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   todoListName: null,
   gtasksListId: null,
   gtasksListName: null,
+  onboardingCompleted: null,
   updatedAt: null,
 };
 
@@ -344,6 +378,7 @@ export function parsePreferences(raw: Raw | null): Preferences {
     todoListName: nullable(raw.todoListName),
     gtasksListId: nullable(raw.gtasksListId),
     gtasksListName: nullable(raw.gtasksListName),
+    onboardingCompleted: typeof raw.onboardingCompleted === "boolean" ? raw.onboardingCompleted : null,
     updatedAt: nullable(raw.updatedAt),
   };
 }

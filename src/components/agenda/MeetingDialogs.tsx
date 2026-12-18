@@ -35,6 +35,7 @@ import { ALERT_TIME_OPTIONS, TRAVEL_MINUTE_OPTIONS, defaultWeekdays, draftFromMe
 import { useLang } from "@/lib/language";
 import { hostOf, type Selection } from "./Calendar";
 import { SOURCE_COLOR } from "./look";
+import { GuestReplies, LiveActions, MeetingNotes } from "./MeetingExtras";
 import { remindersStopped, stopReminders } from "./MeetingAlerts";
 import { ChoiceChips, FloatField, FormSection, Helper, ListGroup, PickerRow, RadioRow, Subheading, Switch, ToggleChip } from "./form";
 import { SyncGlyph } from "./SyncMark";
@@ -273,6 +274,8 @@ export function MeetingDetails({
         )}
       </div>
 
+      <LiveActions o={o} />
+
       {m.conference && !url && <PendingLink m={m} />}
       {url && (
         <section className="mt-4">
@@ -448,6 +451,9 @@ export function MeetingDetails({
           </ul>
         </section>
       )}
+
+      <GuestReplies m={m} />
+      <MeetingNotes meetingId={m.id} />
 
       <PhoneLine meeting={m} now={now} zone={zone} />
     </Dialog>

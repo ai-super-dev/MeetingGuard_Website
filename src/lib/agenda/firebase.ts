@@ -9,15 +9,17 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-ch
 import {
   connectAuthEmulator,
   EmailAuthProvider,
-  getAdditionalUserInfo,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   OAuthProvider,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithCustomToken,
+  updateProfile,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
@@ -28,6 +30,7 @@ import {
   collection,
   connectFirestoreEmulator,
   doc,
+  getDoc,
   getFirestore,
   initializeFirestore,
   limit,
@@ -37,6 +40,7 @@ import {
   query,
   runTransaction,
   updateDoc,
+  where,
   type DocumentData,
   type Firestore,
 } from "firebase/firestore";
@@ -132,31 +136,9 @@ export async function prepareSignIn() {
   await Promise.allSettled([resolver?._initialize?.(auth), resolver?._originValidation?.(auth)]);
 }
 
-/** Set while an account this sign-in just created is being removed (the session check then leaves it alone). */
-let removingNewAccount = false;
-export const isRemovingNewAccount = () => removingNewAccount;
-
-/**
- * Google and Apple create an account the first time someone signs in with
- * them. The website only signs in to accounts made in the app, so an account
- * this sign-in just created is deleted at once: nothing else exists for it
- * yet (the app's server runs nothing on new accounts), and the person can
- * still create it in the app later. Answers with the person's name and email
- * in that case (for the "set up the app first" window), null otherwise.
- */
-async function popupSignIn(provider: AuthProvider): Promise<{ name: string; email: string } | null> {
-  const result = await signInWithPopup(auth, provider);
-  if (!getAdditionalUserInfo(result)?.isNewUser) return null;
-  const { name, email } = toUser(result.user);
-  removingNewAccount = true;
-  try {
-    await result.user.delete();
-  } catch {
-    await firebaseSignOut(auth).catch(() => {});
-  } finally {
-    removingNewAccount = false;
-  }
-  return { name, email };
+/** Google and Apple create the account on a first sign-in, as in the app; its records follow (createAccountRecords). */
+async function popupSignIn(provider: AuthProvider) {
+  await signInWithPopup(auth, provider);
 }
 
 export const signInGoogle = () => popupSignIn(googleProvider());
@@ -167,12 +149,11 @@ const MICROSOFT_CALL_MS = 20_000;
 
 /**
  * The app's server checks Microsoft's id_token and answers with a sign-in token
- * for the same account as in the app. signInOnly: an account the app was never
- * used with is refused (not-found, reason microsoft_user_not_found), never created.
+ * for the same account as in the app, or for a new one, as the app does.
  */
 async function microsoftToken(m: { idToken: string; nonce: string }) {
   const call = httpsCallable<unknown, { customToken: string; uid: string }>(functions, "microsoftSignIn", { timeout: MICROSOFT_CALL_MS });
-  return (await call({ idToken: m.idToken, nonce: m.nonce, signInOnly: true })).data;
+  return (await call({ idToken: m.idToken, nonce: m.nonce })).data;
 }
 
 export async function signInMicrosoft(m: { idToken: string; nonce: string }) {
@@ -189,6 +170,33 @@ export async function reauthenticateMicrosoft(m: { idToken: string; nonce: strin
 }
 
 export const signInPassword = (email: string, password: string) => signInWithEmailAndPassword(auth, email, password).then(() => undefined);
+
+/** A new email account, as the app creates one: the name, then the verification email (it may fail without stopping the sign-up). */
+export async function createPasswordAccount(name: string, email: string, password: string, lang: "en" | "es") {
+  const { user } = await createUserWithEmailAndPassword(auth, email, password);
+  await updateProfile(user, { displayName: name }).catch(() => {});
+  auth.languageCode = lang;
+  await sendEmailVerification(user).catch(() => {});
+  // the session already carries the name for the first records
+  await user.reload().catch(() => {});
+}
+
+/** Sends the verification email again (the setup card and Profile). */
+export async function resendVerification(lang: "en" | "es") {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Nobody is signed in");
+  auth.languageCode = lang;
+  await sendEmailVerification(user);
+}
+
+/** Reads the account again, so a verification done in the email shows here. */
+export async function refreshUser(): Promise<User | null> {
+  const user = auth.currentUser;
+  if (!user) return null;
+  await user.reload();
+  await user.getIdToken(true).catch(() => {});
+  return toUser(user);
+}
 export const sendReset = (email: string) => sendPasswordResetEmail(auth, email);
 export const signOut = () => firebaseSignOut(auth);
 
@@ -288,7 +296,39 @@ export function listen(uid: string, on: Handlers) {
   return () => stops.forEach((stop) => stop());
 }
 
-export const newDocId = (uid: string, kind: "meetings" | "tasks") => doc(collection(db, `users/${uid}/${kind}`)).id;
+export const newDocId = (uid: string, kind: "meetings" | "tasks" | "notes") => doc(collection(db, `users/${uid}/${kind}`)).id;
+
+/** The owner's personal notes (the app's Notes screen), live. */
+export function listenNotes(uid: string, on: (docs: Docs) => void, onError: (error: unknown) => void) {
+  return onSnapshot(collection(db, `users/${uid}/notes`), (s) => on(s.docs.map((d) => ({ id: d.id, data: plainDoc(d.data()) }))), onError);
+}
+
+/** A guest's answers to the owner's meetings (written by the guest page's server function), live. */
+export function listenGuestResponses(uid: string, meetingId: string, on: (docs: Docs) => void, onError: (error: unknown) => void) {
+  return onSnapshot(query(collection(db, `users/${uid}/guestResponses`), where("meetingId", "==", meetingId)), (s) => on(s.docs.map((d) => ({ id: d.id, data: plainDoc(d.data()) }))), onError);
+}
+
+/** One server-owned record the owner may read (usage counters), once. */
+export async function readDoc(path: string): Promise<Raw | null> {
+  const s = await getDoc(doc(db, path));
+  return s.exists() ? plainDoc(s.data()) : null;
+}
+
+/**
+ * Changes only the given fields of a document, as the app saves a note: a
+ * change to another field made at the same moment on another device stays.
+ */
+export async function updateFields(path: string, patch: Raw) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Save timed out")), SAVE_LIMIT_MS);
+  });
+  try {
+    await Promise.race([updateDoc(doc(db, path), patch), limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /* ---------- Writes ---------- */
 
@@ -357,7 +397,66 @@ export async function savePreferences(uid: string, patch: Raw, updatedAt: string
   }
 }
 
-/** Keeps the profile's identity up to date, as the app does on each sign-in. The app creates the profile; the website never does. */
+/**
+ * A new account's records, as the app writes them on its first start: the
+ * profile and the whole settings record with the app's defaults (language and
+ * time zone of this browser, onboarding not done yet). Fields an older website
+ * version saved in a partial settings record stay.
+ */
+export async function createAccountRecords(user: User, ctx: { language: "en" | "es"; timezone: string; now: string }) {
+  const profileRef = doc(db, `users/${user.uid}`);
+  const prefsRef = doc(db, `users/${user.uid}/settings/preferences`);
+  const current = auth.currentUser;
+  await runTransaction(db, async (tx) => {
+    const [profile, prefs] = await Promise.all([tx.get(profileRef), tx.get(prefsRef)]);
+    if (!profile.exists()) {
+      tx.set(profileRef, {
+        uid: user.uid,
+        email: current?.email?.slice(0, 254) ?? null,
+        displayName: current?.displayName?.slice(0, 200) ?? null,
+        photoURL: current?.photoURL?.slice(0, 2048) ?? null,
+        createdAt: ctx.now,
+        updatedAt: ctx.now,
+        lastLoginAt: ctx.now,
+      });
+    }
+    const existing = prefs.exists() ? plainDoc(prefs.data()) : {};
+    tx.set(prefsRef, { ...newAccountPreferences(ctx.language, ctx.timezone), ...existing, updatedAt: ctx.now });
+  });
+}
+
+/** The app's createDefaultPreferences (src/core/types.ts), for this browser. */
+function newAccountPreferences(language: "en" | "es", timezone: string): Raw {
+  return {
+    language,
+    timezone,
+    alertEnabled: true,
+    alertIntensity: "max",
+    importedAlertIntensity: null,
+    alertSoundType: "voice_and_sound",
+    alertVolume: 0.8,
+    vibrationEnabled: true,
+    defaultAlertTimes: [15, 5, 0],
+    snoozeMinutes: 5,
+    followUpEnabled: true,
+    briefingEnabled: false,
+    briefingTime: "08:00",
+    statusNotificationEnabled: false,
+    briefingFullScreen: false,
+    defaultTravelMinutes: 0,
+    use24HourClock: null,
+    onboardingCompleted: false,
+    googleCalendarSyncEnabled: false,
+    deviceCalendarImportIds: [],
+    deviceCalendarExportId: null,
+    todoListId: null,
+    todoListName: null,
+    gtasksListId: null,
+    gtasksListName: null,
+  };
+}
+
+/** Keeps the profile's identity up to date, as the app does on each sign-in. */
 export async function ensureProfile(user: User, now: string) {
   const ref = doc(db, `users/${user.uid}`);
   const allowed = ["uid", "email", "displayName", "photoURL", "createdAt", "updatedAt", "lastLoginAt", "legacyMigratedAt"];

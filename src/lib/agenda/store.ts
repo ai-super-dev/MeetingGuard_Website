@@ -30,11 +30,13 @@ import type { Lang } from "@/lib/routes";
 import { LIVE } from "./config";
 import type * as Remote from "./firebase";
 import { MicrosoftError, requestMicrosoftIdToken } from "./microsoft";
-import { applyMeetingPatch, applyTaskPatch, buildMeeting, buildTask, DEFAULT_PREFERENCES, FREE, isAppPreferences, meetingToDoc, nextTimestamp, parseEntitlement, parseMeeting, parsePreferences, parseTask, taskToDoc, tombstoneMeeting } from "./records";
+import { applyMeetingPatch, applyTaskPatch, buildMeeting, buildNote, buildTask, DEFAULT_PREFERENCES, FREE, isAppPreferences, meetingToDoc, nextTimestamp, noteToDoc, parseEntitlement, parseMeeting, parseNote, parsePreferences, parseTask, taskToDoc, tombstoneMeeting } from "./records";
 import { reconcileAnchor, splitRecurrenceAt, withOverride } from "./recurrence";
 import { addDays, dayKey, deviceZone, fromZoned, setClock, timeKey, weekStart } from "./time";
 import type { LinkState } from "./conference";
-import type { Calendar, Entitlement, InviteAnswer, Meeting, MeetingInput, MeetingPatch, Plan, Preferences, PreferencesPatch, RecurrenceOverride, Task, TaskInput, TaskPatch, User } from "./types";
+import { readCounters, utcDay, type UsageCounters } from "./usage";
+import { reportOff, reportVisit, setStatsChoice } from "./usageStats";
+import type { Calendar, Entitlement, InviteAnswer, Meeting, MeetingInput, MeetingPatch, Note, NoteInput, NotePatch, Plan, Preferences, PreferencesPatch, RecurrenceOverride, Task, TaskInput, TaskPatch, User } from "./types";
 
 /** What the screens read: `ready` is false until the session and first records are known. */
 export type AgendaState = {
@@ -46,6 +48,9 @@ export type AgendaState = {
   /** Without deleted meetings. */
   meetings: Meeting[];
   tasks: Task[];
+  /** Personal notes (the app's Notes screen); `notesReady` is false until they are loaded. */
+  notes: Note[];
+  notesReady: boolean;
   prefs: Preferences;
   /** The zone chosen on this browser; "" follows this device. */
   zone: string;
@@ -55,23 +60,13 @@ export type AgendaState = {
   zoomFailed: string[];
   /** Tasks being marked done or not done right now (their round box spins until the save ends). */
   savingTasks: string[];
-  /**
-   * The last sign-in was to an account the app was never used with, so it was
-   * refused and signed out. Meanwhile `user` is an empty stand-in with this
-   * name: the agenda shows as a new, blurred account under a window that asks
-   * to set up the app first (Frame.tsx). Nothing of the account is loaded.
-   */
-  blocked: RefusedAccount | null;
 };
-
-/** Who tried to sign in, for the "set up the app first" window. Kept in memory only. */
-export type RefusedAccount = { name: string; email: string };
 
 const ZONE_KEY = "mg-agenda-zone";
 const DEMO_KEY = "mg-agenda-preview";
 const DELETED_KEY = "mg-agenda-deleted";
 
-const BLANK: Omit<AgendaState, "zone"> = { ready: false, loadFailed: false, user: null, entitlement: FREE, meetings: [], tasks: [], prefs: DEFAULT_PREFERENCES, zoom: null, zoomFailed: [], savingTasks: [], blocked: null };
+const BLANK: Omit<AgendaState, "zone"> = { ready: false, loadFailed: false, user: null, entitlement: FREE, meetings: [], tasks: [], notes: [], notesReady: false, prefs: DEFAULT_PREFERENCES, zoom: null, zoomFailed: [], savingTasks: [] };
 const SERVER: AgendaState = { ...BLANK, zone: "" };
 
 let state: AgendaState = SERVER;
@@ -111,14 +106,6 @@ const loadRemote = async () => (remote ??= await import("./firebase"));
 
 let stopListening: (() => void) | null = null;
 let loaded = { meetings: false, tasks: false, preferences: false };
-/** Kept across the sign-out that follows a refused sign-in, for the window. */
-let blockedNotice: RefusedAccount | null = null;
-
-/** The empty stand-in account behind the blur: no uid, so nothing can be read or saved with it. */
-const standIn = (who: RefusedAccount): Partial<AgendaState> => ({
-  user: { uid: "", name: who.name, email: who.email, providers: [], verified: false },
-  blocked: who,
-});
 /** How long the account check may wait for the server before the "couldn't load" screen shows. */
 const ACCOUNT_CHECK_MS = 15_000;
 
@@ -136,17 +123,22 @@ function markLoaded(kind: keyof typeof loaded) {
   if (loaded.meetings && loaded.tasks && loaded.preferences && !state.ready) setState({ ready: true });
 }
 
-/**
- * Signs out an account the app was never used with. The website only serves
- * accounts made in the app; it never creates one (Google and Apple would
- * otherwise create one on a first sign-in).
- */
-function refuse(r: typeof Remote) {
-  blockedNotice = { name: state.user?.name ?? "", email: state.user?.email ?? "" };
-  stopListening?.();
-  stopListening = null;
-  // an account this sign-in just created is being deleted already
-  if (!r.isRemovingNewAccount()) void r.signOut().catch(() => {});
+/** The site's language, from the address (the Spanish pages live under /es). */
+const pageLang = (): Lang => (typeof window !== "undefined" && /^\/es(\/|$)/.test(window.location.pathname) ? "es" : "en");
+
+let stopNotes: (() => void) | null = null;
+
+/** The notes come on their own listener: a problem there never blocks the agenda. */
+function listenNotes(r: typeof Remote, uid: string) {
+  stopNotes?.();
+  stopNotes = r.listenNotes(
+    uid,
+    (docs) => {
+      if (state.user?.uid !== uid) return;
+      setState({ notes: merged(state.notes, docs.flatMap((d) => parseNote(d.id, d.data) ?? [])), notesReady: true });
+    },
+    () => state.user?.uid === uid && setState({ notesReady: true }),
+  );
 }
 
 function startLive() {
@@ -154,19 +146,22 @@ function startLive() {
     r.onUser((user) => {
       stopListening?.();
       stopListening = null;
+      stopNotes?.();
+      stopNotes = null;
       loaded = { meetings: false, tasks: false, preferences: false };
       allMeetings = [];
       if (!user) {
-        setState({ ...BLANK, ready: true, ...(blockedNotice ? standIn(blockedNotice) : {}) });
+        setState({ ...BLANK, ready: true });
         return;
       }
-      // nothing shows until the account check below has passed
+      // nothing shows until the account's settings record is there
       setState({ ...BLANK, user });
       let admitted = false;
+      let creating = false;
       const admit = () => {
         admitted = true;
-        blockedNotice = null;
         void r.ensureProfile(user, new Date().toISOString()).catch(() => {});
+        listenNotes(r, user.uid);
         // as in the app, an account that isn't verified only pastes Zoom links
         if (user.verified) {
           void r.zoomStatus().then(
@@ -175,7 +170,7 @@ function startLive() {
           );
         }
       };
-      // offline at the start: the "couldn't load" screen, never a refusal
+      // offline at the start: the "couldn't load" screen
       const waited = setTimeout(() => {
         if (!admitted && state.user?.uid === user.uid) setState({ ready: true, loadFailed: true });
       }, ACCOUNT_CHECK_MS);
@@ -191,14 +186,18 @@ function startLive() {
           markLoaded("tasks");
         },
         entitlement: (data) => setState({ entitlement: parseEntitlement(data) }),
-        // the account check: the app writes this record the first time it runs with the account
         preferences: (data, fromCache) => {
           if (!isAppPreferences(data)) {
             // not loaded from the server yet is not "missing"
-            if (!fromCache) {
+            if (fromCache || creating) return;
+            // a new account (made here, or never opened in the app): its profile and the app's
+            // default settings are written now, as the app does on its first start
+            creating = true;
+            void r.createAccountRecords(user, { language: pageLang(), timezone: deviceZone(), now: new Date().toISOString() }).catch(() => {
+              creating = false;
               clearTimeout(waited);
-              refuse(r);
-            }
+              if (state.user?.uid === user.uid) setState({ ready: true, loadFailed: true });
+            });
             return;
           }
           setState({ prefs: parsePreferences(data) });
@@ -360,7 +359,7 @@ export function meetingSync(
 
 /* ---------- Sign in ---------- */
 
-export type AuthCode = "wrongPassword" | "network" | "tooMany" | "popupBlocked" | "otherMethod" | "otherAccount" | "disabled" | "unavailable" | "generic";
+export type AuthCode = "wrongPassword" | "emailInUse" | "weakPassword" | "network" | "tooMany" | "popupBlocked" | "otherMethod" | "otherAccount" | "disabled" | "unavailable" | "generic";
 
 /** A sign-in that failed, with the reason the screen turns into words; "cancelled" shows nothing. */
 export class AuthError extends Error {
@@ -381,6 +380,8 @@ function toAuthError(err: unknown): AuthError {
   const code = (err as { code?: string })?.code ?? "";
   if (["functions/unavailable", "functions/deadline-exceeded"].includes(code)) return new AuthError("network");
   if (code === "auth/user-mismatch") return new AuthError("otherAccount");
+  if (code === "auth/email-already-in-use") return new AuthError("emailInUse");
+  if (code === "auth/weak-password") return new AuthError("weakPassword");
   if (["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email", "auth/missing-password"].includes(code)) return new AuthError("wrongPassword");
   if (["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"].includes(code)) return new AuthError("cancelled");
   if (code === "auth/network-request-failed") return new AuthError("network");
@@ -400,35 +401,6 @@ const signedIn = async (run: () => Promise<unknown>) => {
   }
 };
 
-/** A new sign-in attempt clears the last refusal. */
-function clearBlocked() {
-  blockedNotice = null;
-  if (state.blocked) setState({ ...BLANK, ready: true });
-}
-
-/** Shows the blurred stand-in agenda with the "set up the app first" window. */
-function showRefused(who: RefusedAccount) {
-  blockedNotice = who;
-  setState({ ...BLANK, ready: true, ...standIn(who) });
-}
-
-/** The window's "Back to sign in": the stand-in goes, and the agenda sends the visitor to the sign-in page. */
-export function leaveRefused() {
-  clearBlocked();
-}
-
-/** Google and Apple: an account the sign-in just created was deleted again, so the window says why. */
-async function providerSignIn(run: () => Promise<RefusedAccount | null>) {
-  clearBlocked();
-  let refused: RefusedAccount | null;
-  try {
-    refused = await run();
-  } catch (err) {
-    throw toAuthError(err);
-  }
-  if (refused) showRefused(refused);
-}
-
 /**
  * Called when the sign-in page opens: downloads the sign-in code and its helper
  * frame now, so the click itself only opens the window. Opened late (after a
@@ -441,52 +413,75 @@ export function prepareSignIn() {
     .catch(() => {});
 }
 
+/** Google and Apple create the account on a first sign-in; its records are written once it is signed in (startLive). */
 export async function signInWithGoogle(lang: Lang) {
   if (!LIVE) return demoSignIn({ uid: "preview-google", name: "Alex Morgan", email: "alex.morgan@gmail.com", providers: ["google.com"] }, lang);
   const r = await loadRemote();
-  await providerSignIn(r.signInGoogle);
+  await signedIn(r.signInGoogle);
 }
 
 export async function signInWithApple(lang: Lang) {
   if (!LIVE) return demoSignIn({ uid: "preview-apple", name: "Alex Morgan", email: "alex.morgan@icloud.com", providers: ["apple.com"] }, lang);
   const r = await loadRemote();
-  await providerSignIn(r.signInApple);
+  await signedIn(r.signInApple);
 }
 
 /**
  * Microsoft's window, then the app's server: the same account as in the app, or
- * the "set up the app first" window for one the app was never used with (the
- * server creates nothing for the website). The window opens before anything is
- * awaited, or the browser blocks it.
+ * a new one, as in the app. The window opens before anything is awaited, or the
+ * browser blocks it.
  */
 export async function signInWithMicrosoft(lang: Lang) {
-  clearBlocked();
   if (!LIVE) return demoSignIn({ uid: "preview-microsoft", name: "Alex Morgan", email: "alex.morgan@outlook.com", providers: ["microsoft.com"] }, lang);
   const identity = requestMicrosoftIdToken();
   try {
     const [r, m] = await Promise.all([loadRemote(), identity]);
-    try {
-      await r.signInMicrosoft(m);
-    } catch (err) {
-      if (reasonOf(err) === "microsoft_user_not_found") return showRefused({ name: m.name, email: m.email });
-      throw err;
-    }
+    await r.signInMicrosoft(m);
   } catch (err) {
     throw toAuthError(err);
   }
 }
 
 export async function signInWithPassword(email: string, password: string, lang: Lang) {
-  clearBlocked();
   if (!LIVE) {
     if (password.length < 6) throw new AuthError("wrongPassword");
     const name = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    // preview only: an address starting with "noapp" acts as an account the app was never used with
-    if (/^noapp/i.test(email)) return showRefused({ name, email });
     return demoSignIn({ uid: "preview-password", name, email, providers: ["password"] }, lang);
   }
   const r = await loadRemote();
   await signedIn(() => r.signInPassword(email, password));
+}
+
+/** A new email account, as in the app: the name, then a verification email. Its records follow once it is signed in. */
+/** Session key: the address a new account was just made with, for the first steps' notice (src/components/agenda/Onboarding.tsx). */
+export const SIGNED_UP_KEY = "mg-signed-up";
+
+export async function signUpWithPassword(name: string, email: string, password: string, lang: Lang) {
+  if (!LIVE) {
+    if (password.length < 6) throw new AuthError("weakPassword");
+    return demoSignIn({ uid: "preview-password", name, email, providers: ["password"], verified: false }, lang, true);
+  }
+  const r = await loadRemote();
+  await signedIn(() => r.createPasswordAccount(name, email, password, lang));
+}
+
+/** Sends the verification email again. */
+export async function resendVerification(lang: Lang) {
+  if (!LIVE) return;
+  const r = await loadRemote();
+  await r.resendVerification(lang);
+}
+
+/** Checks the account again (after the link in the verification email); true once it is verified. */
+export async function checkVerified(): Promise<boolean> {
+  if (!LIVE) {
+    if (state.user) setDemo({ user: { ...state.user, verified: true } });
+    return true;
+  }
+  const r = await loadRemote();
+  const user = await r.refreshUser();
+  if (user && state.user?.uid === user.uid) setState({ user: { ...state.user, verified: user.verified } });
+  return !!user?.verified;
 }
 
 /** Says the same whether or not the address has an account, so it can't be used to find accounts. */
@@ -580,9 +575,106 @@ export async function whatsappStatus(): Promise<Remote.WhatsAppStatus> {
   return r.whatsappStatus();
 }
 
+/* ---------- Profile: AI actions, notifications from the server, usage statistics ---------- */
+
+/** The account's AI action counters (server-owned, readable by the owner). */
+export async function readUsageCounters(): Promise<UsageCounters> {
+  const uid = requireUid();
+  if (!LIVE) return { introStartedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(), introUsed: 4, cycleKey: null, cycleUsed: 0, today: 1 };
+  const r = await loadRemote();
+  const [root, day] = await Promise.all([r.readDoc(`usage/${uid}`), r.readDoc(`usage/${uid}/days/${utcDay(Date.now())}`)]);
+  return readCounters(root, day);
+}
+
+export type PushSettings = { assistant: boolean; guests: boolean; summaries: boolean; quietHours: boolean };
+let demoPush: PushSettings = { assistant: true, guests: true, summaries: true, quietHours: true };
+
+/** The server's notification switches (all devices of the account); with no change it only reads them. */
+export async function pushSettings(change: Partial<PushSettings> = {}): Promise<PushSettings> {
+  if (!LIVE) {
+    demoPush = { ...demoPush, ...change };
+    return demoPush;
+  }
+  const r = await loadRemote();
+  const raw = (await r.callFunction("pushSettings", change, 15_000)) as { settings?: Record<string, unknown> };
+  const v = raw?.settings ?? {};
+  const b = (x: unknown) => x === true;
+  return { assistant: b(v.assistant), guests: b(v.guests), summaries: b(v.summaries), quietHours: b(v.quietHours) };
+}
+
+const reportCall = async (data: unknown) => {
+  if (!LIVE) return null;
+  return (await loadRemote()).callFunction("reportActivity", data, 15_000);
+};
+
+/** The usage statistics of a signed-in visit (nothing while they are off; see usageStats.ts). */
+export function reportUsage() {
+  const user = state.user;
+  if (!LIVE || !user) return;
+  void reportVisit(reportCall, user.uid, { language: pageLang(), onboardingCompleted: state.prefs.onboardingCompleted !== false, hasMeetings: state.meetings.length > 0 }).catch(() => {});
+}
+
+/** Profile's switch: off tells the server to delete this account's records. */
+export async function setUsageStats(on: boolean) {
+  if (!on && LIVE && state.user) await reportOff(reportCall);
+  setStatsChoice(on);
+  if (on) reportUsage();
+}
+
+/* ---------- The AI assistant (Insights: AI suggestions) ---------- */
+
+/** Why an assistant request failed: the allowance is used, the email isn't verified, or anything else. */
+export class AssistantError extends Error {
+  constructor(readonly reason: "quota" | "verify" | "failed") {
+    super(reason);
+  }
+}
+
+/**
+ * One question to the app's assistant function, as the app's Insights sends it: app-written text
+ * (origin "suggestion"), chat mode, this build's contract. Counts as one AI action. Proposed
+ * changes are only counted here: they are confirmed in the assistant.
+ */
+export async function askAssistant(prompt: string, lang: Lang): Promise<{ reply: string; proposed: number }> {
+  if (!LIVE) {
+    await new Promise((done) => setTimeout(done, 600));
+    return {
+      reply:
+        lang === "es"
+          ? "Tu semana se ve equilibrada. Deja 10 minutos entre las reuniones seguidas del martes y añade un enlace o un lugar a las reuniones que no lo tienen."
+          : "Your week looks balanced. Leave 10 minutes between the back-to-back meetings on Tuesday and add a link or a place to the meetings that have none.",
+      proposed: 0,
+    };
+  }
+  const r = await loadRemote();
+  try {
+    const raw = (await r.callFunction(
+      "assistant",
+      {
+        messages: [{ role: "user", content: prompt, origin: "suggestion" }],
+        language: lang,
+        timezone: deviceZone(),
+        nowIso: new Date().toISOString(),
+        mode: "chat",
+        followUpMeetingId: null,
+        contractVersion: 8,
+      },
+      60_000,
+    )) as { reply?: unknown; actions?: unknown };
+    return { reply: typeof raw?.reply === "string" ? raw.reply : "", proposed: Array.isArray(raw?.actions) ? raw.actions.length : 0 };
+  } catch (err) {
+    const e = err as { code?: unknown; details?: { reason?: unknown } };
+    const reason = typeof e?.details?.reason === "string" ? e.details.reason : "";
+    if (reason === "quota_exceeded" || e?.code === "functions/resource-exhausted") throw new AssistantError("quota");
+    if (reason === "unauthenticated" || e?.code === "functions/unauthenticated") throw new AssistantError(state.user?.verified === false ? "verify" : "failed");
+    throw new AssistantError("failed");
+  }
+}
+
 /* ---------- Writing ---------- */
 
-type Change = { meetings?: Meeting[]; tasks?: Task[]; creates?: string[]; removeTasks?: Task[] };
+/** localOnly: kept in Meeting Guard AI, never sent on to Google or Outlook (the record keeps its pushPending). */
+type Change = { meetings?: Meeting[]; tasks?: Task[]; creates?: string[]; removeTasks?: Task[]; localOnly?: boolean };
 
 const stamp = (previous?: string | null) => nextTimestamp(Date.now(), previous);
 
@@ -604,7 +696,7 @@ async function save(change: Change) {
       ...(change.meetings ?? []).map((m) => ({
         path: `users/${uid}/meetings/${m.id}`,
         mode: creates.has(m.id) ? ("create" as const) : ("set" as const),
-        data: { ...meetingToDoc(m), pushPending: true },
+        data: { ...meetingToDoc(m), pushPending: change.localOnly ? m.pushPending : true },
         updatedAt: m.updatedAt,
       })),
       ...(change.tasks ?? []).map((t) => ({
@@ -620,7 +712,7 @@ async function save(change: Change) {
   }
   const meetings = new Map(allMeetings.map((m) => [m.id, m]));
   // shown at once as waiting for the phone, like the record just written (the preview has no phone)
-  for (const m of change.meetings ?? []) meetings.set(m.id, LIVE ? { ...m, pushPending: true } : m);
+  for (const m of change.meetings ?? []) meetings.set(m.id, LIVE && !change.localOnly ? { ...m, pushPending: true } : m);
   const tasks = new Map(state.tasks.map((t) => [t.id, t]));
   for (const t of change.tasks ?? []) tasks.set(t.id, LIVE ? { ...t, pushPending: true } : t);
   for (const t of change.removeTasks ?? []) tasks.delete(t.id);
@@ -629,7 +721,7 @@ async function save(change: Change) {
   if (!LIVE) persistDemo();
 }
 
-const newId = (kind: "meetings" | "tasks") => {
+const newId = (kind: "meetings" | "tasks" | "notes") => {
   if (remote && LIVE) return remote.newDocId(requireUid(), kind);
   const c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   return Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => c[b % c.length]).join("");
@@ -786,6 +878,121 @@ export function updateOccurrence(id: string, key: string, patch: { startAt?: str
   );
 }
 
+/**
+ * "End meeting now", as the app's endNowWrite: the running meeting (or this date of a series) is
+ * shortened so it ends now, in whole minutes, at least one. Local only: the calendars keep the
+ * planned end, so the guests never get an updated invitation for a meeting that is over.
+ */
+export async function endMeetingNow(id: string, key: string | null, durationMinutes: number) {
+  const current = requireMeeting(id);
+  if (current.recurrence && key) {
+    const existing = current.recurrenceOverrides?.[key];
+    const base = existing?.status === "modified" ? existing : null;
+    const overrides = withOverride(current.recurrenceOverrides, key, { status: "modified", startAt: base?.startAt ?? null, durationMinutes, title: base?.title ?? null });
+    await save({ meetings: [applyMeetingPatch(current, { recurrenceOverrides: overrides }, stamp(current.updatedAt))], localOnly: true });
+    return;
+  }
+  await save({ meetings: [applyMeetingPatch(current, { durationMinutes }, stamp(current.updatedAt))], localOnly: true });
+}
+
+/* ---------- Guest replies (the app's M14 reply link) ---------- */
+
+/** A guest's answer through the reply link (users/{uid}/guestResponses, written by the server). */
+export type GuestAnswer = {
+  id: string;
+  meetingId: string;
+  kind: "accepted" | "declined" | "proposed";
+  guestName: string | null;
+  guestEmail: string | null;
+  proposedStartAt: string | null;
+  message: string | null;
+  meetingStartAtSeen: string;
+  state: "new" | "seen" | "approved" | "declined" | "superseded";
+  updatedAt: string;
+};
+
+const KINDS = ["accepted", "declined", "proposed"] as const;
+const STATES = ["new", "seen", "approved", "declined", "superseded"] as const;
+
+function toGuestAnswer(id: string, d: Record<string, unknown>): GuestAnswer | null {
+  const s = (v: unknown) => (typeof v === "string" ? v : null);
+  const kind = KINDS.find((k) => k === d.kind);
+  const st = STATES.find((k) => k === d.state);
+  if (!kind || !st || typeof d.meetingId !== "string") return null;
+  return { id, meetingId: d.meetingId, kind, state: st, guestName: s(d.guestName), guestEmail: s(d.guestEmail), proposedStartAt: s(d.proposedStartAt), message: s(d.message), meetingStartAtSeen: s(d.meetingStartAtSeen) ?? "", updatedAt: s(d.updatedAt) ?? "" };
+}
+
+/** The answers to one meeting, newest first, live. Returns the stop function. */
+export function listenGuestAnswers(meetingId: string, on: (answers: GuestAnswer[]) => void): () => void {
+  const uid = state.user?.uid;
+  if (!LIVE || !uid) {
+    on([]);
+    return () => {};
+  }
+  let stop: (() => void) | null = null;
+  let gone = false;
+  void loadRemote().then((r) => {
+    if (gone) return;
+    stop = r.listenGuestResponses(
+      uid,
+      meetingId,
+      (docs) =>
+        on(
+          docs
+            .map((d) => toGuestAnswer(d.id, d.data))
+            .filter((x): x is GuestAnswer => x !== null)
+            .sort((x, y) => (x.updatedAt < y.updatedAt ? 1 : -1)),
+        ),
+      () => on([]),
+    );
+  });
+  return () => {
+    gone = true;
+    stop?.();
+  };
+}
+
+/** The owner's decision on an answer (the only fields the owner may change). */
+export async function decideGuestAnswer(answerId: string, decision: "seen" | "approved" | "declined" | "superseded") {
+  const uid = requireUid();
+  if (!LIVE) return;
+  const r = await loadRemote();
+  const at = new Date().toISOString();
+  await r.updateFields(`users/${uid}/guestResponses/${answerId}`, { state: decision, decidedAt: decision === "seen" ? null : at, updatedAt: at });
+}
+
+/** The guest page; frozen into every invitation sent. */
+export const GUEST_PAGE_URL = "https://meetingguard-ai-app.web.app/g";
+const GUEST_LINK_LINE = /\n*[^\n]*https:\/\/meetingguard-ai-app\.web\.app\/g#t=[A-Za-z0-9_-]{43}[^\n]*/;
+export const hasGuestLink = (description: string) => GUEST_LINK_LINE.test(description);
+/** The description with the reply line at the end (one line, replaced when present). */
+export function withGuestLink(description: string, label: string, url: string) {
+  const base = description.replace(GUEST_LINK_LINE, "").trimEnd();
+  const line = `${label}: ${url}`;
+  return base.length > 0 ? `${base}\n\n${line}` : line;
+}
+export const withoutGuestLink = (description: string) => description.replace(GUEST_LINK_LINE, "").trimEnd();
+
+/** The meeting's reply link (one per meeting; asking again gives the same one). */
+export async function guestLinkUrl(meetingId: string, lang: Lang): Promise<string> {
+  let token: string;
+  if (!LIVE) token = "previewPreviewPreviewPreviewPreviewPreview1";
+  else {
+    const r = await loadRemote();
+    const raw = (await r.callFunction("guestLinkCreate", { meetingId }, 8_000)) as { token?: unknown };
+    if (typeof raw?.token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(raw.token)) throw new Error("No reply link");
+    token = raw.token;
+  }
+  return `${GUEST_PAGE_URL}#t=${token}&l=${lang}`;
+}
+
+/** Turns the reply link off for every guest. */
+export async function revokeGuestLink(meetingId: string) {
+  if (!LIVE) return;
+  const r = await loadRemote();
+  await r.callFunction("guestLinkRevoke", { meetingId }, 8_000);
+}
+
 /** Removes one date of a series. */
 export const cancelOccurrence = (id: string, key: string) => writeOverride(id, key, () => ({ status: "cancelled", startAt: null, durationMinutes: null, title: null }));
 
@@ -893,6 +1100,61 @@ export async function restoreTask(t: Task) {
   await save({ tasks: [{ ...t, updatedAt: stamp(t.updatedAt) }], creates: [t.id] });
 }
 
+/* ---------- Notes (the app's Notes screen) ---------- */
+
+function setNotes(notes: Note[]) {
+  setState({ notes });
+  if (!LIVE) persistDemo();
+}
+
+export async function createNote(input: NoteInput) {
+  const uid = requireUid();
+  const note = buildNote(input, { id: newId("notes"), userId: uid, now: stamp() });
+  if (LIVE) {
+    const r = await loadRemote();
+    await r.commit([{ path: `users/${uid}/notes/${note.id}`, mode: "create", data: noteToDoc(note), updatedAt: note.updatedAt }]);
+  }
+  setNotes([...state.notes.filter((n) => n.id !== note.id), note]);
+  return note;
+}
+
+/** Only the changed fields are saved, as in the app: another field changed at the same moment on another device stays. */
+export async function updateNote(id: string, patch: NotePatch) {
+  const uid = requireUid();
+  const current = state.notes.find((n) => n.id === id);
+  if (!current) throw new Error("Note not found");
+  const clean: NotePatch = { ...patch, ...(patch.title !== undefined ? { title: patch.title.trim() } : {}) };
+  const updatedAt = stamp(current.updatedAt);
+  if (LIVE) {
+    const r = await loadRemote();
+    await r.updateFields(`users/${uid}/notes/${id}`, { ...clean, updatedAt });
+  }
+  setNotes(state.notes.map((n) => (n.id === id ? { ...n, ...clean, updatedAt } : n)));
+}
+
+/** Notes are deleted for good on every device, as in the app. */
+export async function deleteNote(id: string) {
+  const uid = requireUid();
+  const current = state.notes.find((n) => n.id === id);
+  if (!current) return;
+  if (LIVE) {
+    const r = await loadRemote();
+    await r.commit([{ path: `users/${uid}/notes/${id}`, mode: "delete", data: null, updatedAt: stamp(current.updatedAt) }]);
+  }
+  setNotes(state.notes.filter((n) => n.id !== id));
+}
+
+/** Undo for a deleted note: the same note, back. */
+export async function restoreNote(n: Note) {
+  const uid = requireUid();
+  const note = { ...n, updatedAt: stamp(n.updatedAt) };
+  if (LIVE) {
+    const r = await loadRemote();
+    await r.commit([{ path: `users/${uid}/notes/${n.id}`, mode: "create", data: noteToDoc(note), updatedAt: note.updatedAt }]);
+  }
+  setNotes([...state.notes.filter((x) => x.id !== n.id), note]);
+}
+
 /* ---------- Guest invitations (Dusko's M15 links open here) ---------- */
 
 export type Invite = {
@@ -947,11 +1209,11 @@ export async function answerInvite(token: string, answer: InviteAnswer) {
 
 /* ---------- The preview (a build without a Firebase config) ---------- */
 
-type DemoData = { user: User | null; entitlement: Entitlement; meetings: Meeting[]; tasks: Task[]; prefs?: Preferences };
+type DemoData = { user: User | null; entitlement: Entitlement; meetings: Meeting[]; tasks: Task[]; notes?: Note[]; prefs?: Preferences };
 
 function persistDemo() {
   try {
-    const data: DemoData = { user: state.user, entitlement: state.entitlement, meetings: allMeetings, tasks: state.tasks, prefs: state.prefs };
+    const data: DemoData = { user: state.user, entitlement: state.entitlement, meetings: allMeetings, tasks: state.tasks, notes: state.notes, prefs: state.prefs };
     localStorage.setItem(DEMO_KEY, JSON.stringify(data));
   } catch {}
 }
@@ -976,7 +1238,7 @@ function startDemo() {
   if (data) allMeetings = data.meetings;
   const prefs = data?.prefs ? { ...DEFAULT_PREFERENCES, ...data.prefs } : DEFAULT_PREFERENCES;
   setClock(prefs.use24HourClock);
-  state = { ...state, ready: true, user: data?.user ?? null, entitlement: data?.entitlement ?? FREE, tasks: data?.tasks ?? [], prefs, meetings: allMeetings.filter((m) => m.deletedAt === null) };
+  state = { ...state, ready: true, user: data?.user ?? null, entitlement: data?.entitlement ?? FREE, tasks: data?.tasks ?? [], notes: data?.notes ?? [], notesReady: true, prefs, meetings: allMeetings.filter((m) => m.deletedAt === null) };
   window.addEventListener("storage", (e) => {
     if (e.key !== DEMO_KEY) return;
     const next = loadDemo();
@@ -984,11 +1246,11 @@ function startDemo() {
   });
 }
 
-function demoSignIn(user: User, lang: Lang) {
-  clearBlocked();
-  // the preview account keeps its records between visits; a new one gets the sample agenda
+function demoSignIn(user: User, lang: Lang, fresh = false) {
+  // the preview account keeps its records between visits; a new one gets the sample agenda (a sign-up starts empty, with the first steps)
   const data = loadDemo();
-  if (data && data.meetings.length && data.meetings[0].userId === user.uid) setDemo({ ...data, user });
+  if (fresh) setDemo({ meetings: [], tasks: [], notes: [], user, entitlement: FREE, prefs: { ...DEFAULT_PREFERENCES, language: lang, onboardingCompleted: false } });
+  else if (data && data.meetings.length && data.meetings[0].userId === user.uid) setDemo({ ...data, user });
   else setDemo({ ...sample(user.uid, lang, Date.now()), user, entitlement: FREE });
 }
 

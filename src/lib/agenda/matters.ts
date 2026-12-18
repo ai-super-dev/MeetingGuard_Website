@@ -239,6 +239,25 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 
+/** One line of the morning digest: about a request (matterId) or general (null). */
+export type DigestItem = { matterId: string | null; title: string; text: string };
+export const DIGEST_PARTS = ["needsYou", "moved", "followUps", "meetings"] as const;
+export type DigestPart = (typeof DIGEST_PARTS)[number];
+export type Digest = { needsYou: number; sections: Record<DigestPart, DigestItem[]> };
+
+function toDigest(r: Raw): Digest {
+  const sections = obj(r.sections);
+  const items = (v: unknown): DigestItem[] =>
+    (Array.isArray(v) ? v : []).map((x) => obj(x)).map((x) => ({ matterId: strOrNull(x.matterId), title: str(x.title), text: str(x.text) }));
+  return {
+    needsYou: num(r.needsYou),
+    sections: { needsYou: items(sections.needsYou), moved: items(sections.moved), followUps: items(sections.followUps), meetings: items(sections.meetings) },
+  };
+}
+
+/** Whether the digest says anything. */
+export const digestHasNews = (d: Digest) => d.needsYou > 0 || DIGEST_PARTS.some((k) => d.sections[k].length > 0);
+
 function slotOf(v: unknown): Slot | null {
   const s = obj(v);
   return typeof s.start === "string" && typeof s.end === "string" ? { start: s.start, end: s.end } : null;
@@ -495,6 +514,8 @@ export const matters = {
     return { settings: toSettings(r), applied: num(r.applied) };
   },
   usage: async (): Promise<MatterUsageMeter> => toUsage(await call("matterUsage", {})),
+  /** The morning digest of the Good morning screen (A8): written by code on the server, never by the model. */
+  digest: async (language: Lang, timeZone: string): Promise<Digest> => toDigest(await call("matterDigest", { language, timeZone })),
   mailbox: async (): Promise<MailboxStatus> => toMailbox(await call("matterMailbox", { action: "status" })),
   disconnectMailbox: async (): Promise<MailboxStatus> => toMailbox(await call("matterMailbox", { action: "disconnect" })),
   watchList: async (): Promise<WatchList> => toWatch(await call("matterWatch", { action: "list" })),

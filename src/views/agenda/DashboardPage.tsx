@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertCircle, ArrowRight, BarChart3, Bot, CalendarCheck, PauseCircle, Plus, Send, CalendarDays, CalendarPlus, CheckCircle2, ChevronRight, Clock, Hourglass, Info, Lightbulb, ListPlus, MapPin, Navigation, SquareCheck, Video } from "lucide-react";
 import { AgendaFrame } from "@/components/agenda/Frame";
 import { suggestedTime, useMeetingFlows } from "@/components/agenda/MeetingFlows";
+import { SetupCard, useSetupStep } from "@/components/agenda/SetupCard";
 import { TaskEditor, type TaskDraft } from "@/components/agenda/TaskDialogs";
 import { Button, TaskCheck, TONES, useToast } from "@/components/agenda/ui";
 import { directionsAddress, directionsUrl } from "@/lib/agenda/directions";
@@ -54,6 +55,13 @@ function Dashboard() {
   );
   const timeline = useMemo(() => todayTimeline(occs, today, zone, now), [occs, today, zone, now]);
   const week = useMemo(() => weekSummary(occs, today, zone, now, lang), [occs, today, zone, now, lang]);
+  // as in the app: the setup step sits above the next meeting while nothing is coming up, below it otherwise
+  const setup = useSetupStep();
+  const nothingAhead = useMemo(() => {
+    const { current, next } = findNowAndNext(occs, now);
+    return !current && !next;
+  }, [occs, now]);
+  const setupCard = setup.step && <SetupCard step={setup.step} onDismiss={setup.dismiss} />;
 
   const newMeeting = () => flows.newMeeting(today, suggestedTime(today, today, now, zone));
   const details = (o: Occurrence) => flows.details({ id: o.meeting.id, key: o.key });
@@ -75,12 +83,15 @@ function Dashboard() {
     // as on Tasks and Profile: the full width up to 1180px, then centred at about 84%
     <div className="mx-auto w-full max-w-[max(1180px,84%)] space-y-5">
       <Greeting now={now} zone={zone} today={today} />
+      {nothingAhead && setupCard}
 
       {/* from a tablet up the upcoming meeting and the buttons share one row; everything else is full width */}
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_220px] xl:grid-cols-[minmax(0,1fr)_260px]">
         <NowAndNext occs={occs} zone={zone} onDetails={details} />
         <QuickActions onNewMeeting={newMeeting} onNewTask={() => setTask({})} />
       </div>
+
+      {!nothingAhead && setupCard}
 
       {assistantShown() && <RequestsCard zone={zone} />}
 
@@ -96,7 +107,7 @@ function Dashboard() {
 
 /* ---------- Pieces ---------- */
 
-function Heading({ id, icon, title, trailing }: { id: string; icon?: ReactNode; title: string; trailing?: ReactNode }) {
+export function Heading({ id, icon, title, trailing }: { id: string; icon?: ReactNode; title: string; trailing?: ReactNode }) {
   return (
     <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3 sm:px-5">
       {icon && (
@@ -396,7 +407,7 @@ function QuickActions({ onNewMeeting, onNewTask }: { onNewMeeting: () => void; o
 
 /* ---------- Tasks ---------- */
 
-function TasksCard({ today, now, zone, onOpen, onNew }: { today: string; now: number; zone: string; onOpen: (t: Task) => void; onNew: () => void }) {
+export function TasksCard({ today, now, zone, onOpen, onNew }: { today: string; now: number; zone: string; onOpen: (t: Task) => void; onNew: () => void }) {
   const a = useA();
   const s = useAgenda();
   const href = useHref();
@@ -457,7 +468,7 @@ function TaskRow({ task: t, overdue, zone, onOpen }: { task: Task; overdue: bool
 
 /* ---------- Today ---------- */
 
-function Today({ items, zone, onOpen, onNew }: { items: TimelineItem[]; zone: string; onOpen: (o: Occurrence) => void; onNew: () => void }) {
+export function Today({ items, zone, onOpen, onNew }: { items: TimelineItem[]; zone: string; onOpen: (o: Occurrence) => void; onNew: () => void }) {
   const a = useA();
   const d = a.dashboard;
   // cancelled meetings stay listed but aren't counted, as in the app

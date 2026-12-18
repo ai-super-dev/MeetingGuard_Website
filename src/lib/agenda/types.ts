@@ -138,6 +138,24 @@ export type Task = {
   pushPending?: boolean;
 };
 
+export type NoteCategory = "general" | "work" | "ideas" | "personal";
+
+/** A personal note (users/{uid}/notes/{id}), the same record as the app's Notes screen. */
+export type Note = {
+  id: string;
+  userId: string;
+  title: string;
+  content: string;
+  category: NoteCategory;
+  meetingId: string | null;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type NoteInput = Pick<Note, "title" | "content" | "category" | "meetingId" | "pinned">;
+export type NotePatch = Partial<NoteInput>;
+
 export type TaskInput = Pick<Task, "title"> & Partial<Pick<Task, "description" | "dueDate" | "dueTime" | "timezone" | "reminderMinutesBefore" | "meetingId" | "people">>;
 export type TaskPatch = Partial<TaskInput> & { status?: Task["status"] };
 
@@ -150,6 +168,8 @@ export type Entitlement = {
   expiresAt: string | null;
   source: string;
   updatedAt: string | null;
+  /** When the paid subscription started: its monthly AI allowance renews on this day. */
+  startedAt?: string | null;
 };
 
 export type User = {
@@ -169,7 +189,7 @@ export type Preferences = {
   language: "en" | "es";
   alertEnabled: boolean;
   alertIntensity: AlertIntensity;
-  /** Read only: the intensity for meetings from Google, Outlook or the phone calendar; null follows alertIntensity. */
+  /** The intensity for meetings from Google, Outlook or the phone calendar; null follows alertIntensity. */
   importedAlertIntensity: AlertIntensity | null;
   alertSoundType: AlertSoundType;
   alertVolume: number;
@@ -192,11 +212,13 @@ export type Preferences = {
   todoListName: string | null;
   gtasksListId: string | null;
   gtasksListName: string | null;
+  /** false while a new account hasn't finished the first steps (web or app); null when the record has no such field (an older account: done). */
+  onboardingCompleted: boolean | null;
   updatedAt: string | null;
 };
 
 /** The settings the web changes. */
-export type PreferencesPatch = Partial<Pick<Preferences, "alertEnabled" | "alertIntensity" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "defaultTravelMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime" | "use24HourClock">>;
+export type PreferencesPatch = Partial<Pick<Preferences, "language" | "alertEnabled" | "alertIntensity" | "importedAlertIntensity" | "onboardingCompleted" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "defaultTravelMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime" | "use24HourClock">>;
 
 /** A guest's answer to an invitation link. */
 export type InviteAnswer = { kind: "accept" } | { kind: "decline" } | { kind: "propose"; start: string; end: string; note: string };

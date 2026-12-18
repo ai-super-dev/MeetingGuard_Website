@@ -199,7 +199,7 @@ function MeetingAlerts() {
   const a = useA();
   const lang = useLang();
   const zone = displayZone(s);
-  const uid = s.ready && !s.blocked ? (s.user?.uid ?? "") : "";
+  const uid = s.ready ? (s.user?.uid ?? "") : "";
 
   const [active, setActive] = useState<Active[]>([]);
   const [now, setNow] = useState(() => Date.now());

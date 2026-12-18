@@ -4,7 +4,8 @@
  * the button shows only for a real place, an address that is not empty, not a
  * link and not a conference label ("Microsoft Teams Meeting" is what Outlook
  * puts in the location field, and the calendar import keeps it as an address).
- * On the website the route opens in Google Maps, in a new tab. Pure.
+ * On the website the route opens in a new tab, in the maps app chosen in
+ * Profile (this browser only; Google Maps unless another was chosen).
  */
 
 import type { MeetingLocation } from "./types";
@@ -47,7 +48,31 @@ export function directionsAddress(location: Pick<MeetingLocation, "type" | "addr
   return address.slice(0, MAX_ADDRESS_CHARS);
 }
 
-/** The route preview to `address` in Google Maps (by car; the visitor can switch there). */
-export function directionsUrl(address: string): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+export type MapsApp = "google" | "apple" | "waze";
+export const MAPS_APPS: readonly MapsApp[] = ["google", "apple", "waze"];
+const MAPS_KEY = "mg-maps-app";
+
+/** The maps app chosen in this browser (Google Maps until another is chosen). */
+export function mapsApp(): MapsApp {
+  if (typeof window === "undefined") return "google";
+  try {
+    const v = localStorage.getItem(MAPS_KEY);
+    return MAPS_APPS.includes(v as MapsApp) ? (v as MapsApp) : "google";
+  } catch {
+    return "google";
+  }
+}
+
+export function setMapsApp(app: MapsApp) {
+  try {
+    localStorage.setItem(MAPS_KEY, app);
+  } catch {}
+}
+
+/** The route to `address` in the chosen maps app (by car; the visitor can switch there). */
+export function directionsUrl(address: string, app: MapsApp = mapsApp()): string {
+  const to = encodeURIComponent(address);
+  if (app === "apple") return `https://maps.apple.com/?daddr=${to}`;
+  if (app === "waze") return `https://waze.com/ul?q=${to}&navigate=yes`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${to}`;
 }

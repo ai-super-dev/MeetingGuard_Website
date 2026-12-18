@@ -193,6 +193,7 @@ export function Dialog({
   backdrop = "backdrop:bg-black/55 backdrop:backdrop-blur-[2px]",
   plain = false,
   labelId,
+  closable = true,
 }: {
   title: ReactNode;
   onClose: () => void;
@@ -208,6 +209,8 @@ export function Dialog({
    */
   plain?: boolean;
   labelId?: string;
+  /** false: no close button (the first steps of a new account, which must be finished). */
+  closable?: boolean;
 }) {
   const a = useA();
   const ref = useRef<HTMLDialogElement>(null);
@@ -247,9 +250,11 @@ export function Dialog({
     >
       {plain ? (
         <div className="relative max-h-[inherit] overflow-y-auto">
-          <IconButton label={a.common.close} onClick={() => close.current()} className="absolute top-3 right-3 z-10">
-            <X className="h-4 w-4" />
-          </IconButton>
+          {closable && (
+            <IconButton label={a.common.close} onClick={() => close.current()} className="absolute top-3 right-3 z-10">
+              <X className="h-4 w-4" />
+            </IconButton>
+          )}
           {children}
         </div>
       ) : (
@@ -259,9 +264,11 @@ export function Dialog({
             {title}
           </h2>
           {headerExtra}
-          <IconButton label={a.common.close} onClick={() => close.current()} className="-mr-2">
-            <X className="h-4 w-4" />
-          </IconButton>
+          {closable && (
+            <IconButton label={a.common.close} onClick={() => close.current()} className="-mr-2">
+              <X className="h-4 w-4" />
+            </IconButton>
+          )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.07] px-5 py-3">{footer}</div>}

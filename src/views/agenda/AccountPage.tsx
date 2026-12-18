@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { BadgeCheck, Bell, CalendarDays, Check, ChevronRight, CirclePlus, ExternalLink, Globe, ListChecks, LogOut, Mail, MailCheck, MailWarning, MessageCircle, Smartphone } from "lucide-react";
 import { ComputerNotificationsSetting } from "@/components/agenda/ComputerNotifications";
 import { AgendaFrame } from "@/components/agenda/Frame";
+import { AiActionsMeter, DirectionsChoice, ServerNotifications, UsageStatsSetting, VerifyEmailActions } from "@/components/agenda/ProfileExtras";
 import { ChoiceChips, Helper, Subheading, Switch, ToggleChip } from "@/components/agenda/form";
 import { Button, Dialog, Field, inputClass, useToast } from "@/components/agenda/ui";
 import { StoreBadges } from "@/components/ui/StoreBadges";
 import { LIVE } from "@/lib/agenda/config";
 import { openPlans, type PlansFailure } from "@/lib/agenda/billing";
 import { useNow } from "@/lib/agenda/hooks";
+import { useF } from "@/lib/agenda/featuresI18n";
 import { useA, type AgendaDict } from "@/lib/agenda/i18n";
 import { ANNUAL_DISCOUNT_PERCENT, effectivePlan, formatUsd, FREE_ACTIONS_PER_MONTH, hasStoreSubscription, MANAGE_URL, MONTHLY_AI_ACTIONS, POPULAR, PRICES, REQUEST_ALLOWANCES, REQUEST_PACK, type Cycle } from "@/lib/agenda/plans";
 import { normalizeAlertTimes } from "@/lib/agenda/records";
@@ -49,6 +51,7 @@ export function AccountPage() {
 
 function Account() {
   const a = useA();
+  const f = useF();
   const s = useAgenda();
   const href = useHref();
   const router = useRouter();
@@ -85,6 +88,7 @@ function Account() {
                 )}
               </div>
             )}
+            {emailAccount && !user.verified && <VerifyEmailActions />}
           </div>
           <Button
             className="shrink-0 max-sm:w-full"
@@ -103,6 +107,10 @@ function Account() {
 
       <PlanSection />
 
+      <Section title={f.usage.title}>
+        <AiActionsMeter />
+      </Section>
+
       <Section title={a.account.alerts}>
         <Panel className="p-0! sm:p-0!">
           <button type="button" onClick={() => setAlertsOpen(true)} className="flex w-full items-center gap-4 rounded-2xl px-5 py-4 text-left transition-colors hover:bg-white/[0.04] sm:px-6">
@@ -117,6 +125,11 @@ function Account() {
           </button>
         </Panel>
         <ComputerNotificationsSetting />
+        <ServerNotifications />
+      </Section>
+
+      <Section title={f.settings.mapsTitle}>
+        <DirectionsChoice />
       </Section>
 
       <Section title={a.account.timeFormat}>
@@ -151,6 +164,10 @@ function Account() {
 
       <Section title={a.account.integrations}>
         <WhatsApp />
+      </Section>
+
+      <Section title={f.settings.privacyTitle}>
+        <UsageStatsSetting />
       </Section>
 
       {!LIVE && <PreviewTools />}
@@ -541,8 +558,8 @@ const VOLUME_LEVELS = [0.4, 0.6, 0.8, 1];
 const ALERT_TIME_OPTIONS = [60, 30, 15, 10, 5, 0];
 const SNOOZE_OPTIONS = [5, 10, 15, 30];
 
-type AlertDraft = Pick<Preferences, "alertEnabled" | "alertIntensity" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "defaultTravelMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime">;
-const DRAFT_KEYS: (keyof AlertDraft)[] = ["alertEnabled", "alertIntensity", "alertSoundType", "alertVolume", "vibrationEnabled", "defaultAlertTimes", "snoozeMinutes", "defaultTravelMinutes", "followUpEnabled", "briefingEnabled", "briefingTime"];
+type AlertDraft = Pick<Preferences, "alertEnabled" | "alertIntensity" | "importedAlertIntensity" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "defaultTravelMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime">;
+const DRAFT_KEYS: (keyof AlertDraft)[] = ["alertEnabled", "alertIntensity", "importedAlertIntensity", "alertSoundType", "alertVolume", "vibrationEnabled", "defaultAlertTimes", "snoozeMinutes", "defaultTravelMinutes", "followUpEnabled", "briefingEnabled", "briefingTime"];
 
 /** The step the app highlights for a stored volume. */
 const nearestVolume = (v: number) => VOLUME_LEVELS.reduce((best, level) => (Math.abs(level - v) <= Math.abs(best - v) + 1e-9 ? level : best), 1);
@@ -559,6 +576,7 @@ function alertPatch(prefs: Preferences, d: AlertDraft): PreferencesPatch {
 function AlertSettings({ onClose }: { onClose: () => void }) {
   const a = useA();
   const f = a.alertForm;
+  const fs = useF().settings;
   const s = useAgenda();
   const toast = useToast();
   const [d, setD] = useState<AlertDraft>(() => ({ ...s.prefs, defaultAlertTimes: normalizeAlertTimes(s.prefs.defaultAlertTimes) }));
@@ -624,6 +642,18 @@ function AlertSettings({ onClose }: { onClose: () => void }) {
                 );
               })}
             </div>
+          </div>
+
+          {/* the intensity of meetings from other calendars (the app's importedAlertIntensity); null follows the one above */}
+          <div data-imported-intensity>
+            <Subheading>{fs.importedLabel}</Subheading>
+            <p className="mb-2 text-[0.8rem] text-white/55">{fs.importedDescription}</p>
+            <ChoiceChips<AlertIntensity | "same">
+              label={fs.importedLabel}
+              value={d.importedAlertIntensity ?? "same"}
+              options={[{ value: "same" as const, label: fs.importedDefault }, ...INTENSITIES.map((level) => ({ value: level, label: f.level[level].title }))]}
+              onChange={(v) => set({ importedAlertIntensity: v === "same" ? null : v })}
+            />
           </div>
 
           <div>
