@@ -1,0 +1,1504 @@
+/*
+ * The words of the meeting summaries pages (W2), generated from the app's own
+ * texts (src/i18n/locales/{en,es}/summaries.json) by the W2 script, so the phone
+ * and the website say the same thing; words about the phone (tap, this screen,
+ * pull down) became words for the website. Keys are the app's, without the
+ * "summaries:" prefix; {{name}} is filled in, and a `count` picks _one or _other.
+ * Plain punctuation only.
+ */
+
+import { useLang } from "@/lib/language";
+
+export const summariesEn = {
+  "row": {
+    "title": "Meeting summaries",
+    "waiting_one": "{{count}} waiting for a meeting",
+    "waiting_other": "{{count}} waiting for a meeting"
+  },
+  "common": {
+    "productLine": "Meeting Guard AI does not join, record or listen to your meetings.",
+    "productLineMore": "It files the summary your own notetaker already emails you under the right meeting.",
+    "notAttended": "Meeting Guard AI did not attend this meeting. This text comes from your notetaker.",
+    "otherRecorder": "A notetaker summary can come from a meeting someone else recorded.",
+    "unknownSender": "an unknown sender",
+    "untitled": "Summary without a title",
+    "received": "Received {{time}}",
+    "summaryDate": "Date in the summary: {{date}}",
+    "noSummaryDate": "No date in the summary",
+    "loading": "Loading summaries...",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "close": "Close",
+    "copyFailed": "Could not copy. Select the text and copy it instead.",
+    "shareCopied": "Sharing is not available here, so the text is copied. Paste it into a message.",
+    "origin": {
+      "vendor": "Written by your notetaker ({{domain}}), received {{time}}. Signature checked.",
+      "vendorNoDomain": "Written by your notetaker, received {{time}}. Signature checked.",
+      "forwarded": "Forwarded from {{address}}. The notetaker's own signature could not be checked.",
+      "forwardedNoAddress": "Forwarded from one of your mailboxes. The notetaker's own signature could not be checked."
+    },
+    "chip": {
+      "vendor_verified": "From your notetaker",
+      "user_forwarded": "Forwarded"
+    },
+    "status": {
+      "matched": "Filed under a meeting",
+      "inbox": "Waiting for a meeting",
+      "kept": "Kept without a meeting",
+      "refused": "Refused"
+    },
+    "method": {
+      "auto": "Filed automatically by title and time",
+      "user": "Filed by you"
+    },
+    "inboxReason": {
+      "old_summary": "It arrived long after it was written, or its sending time could not be checked, so it was not filed automatically.",
+      "not_addressed_to_you": "It was not addressed to one of your mailboxes, for example because it was sent straight to your private address. Check that it is yours before you file it.",
+      "user_forwarded": "You forwarded it by hand. Choose the meeting it belongs to.",
+      "needs_confirmation": "One meeting looks right. Confirm it before the summary is filed.",
+      "ambiguous": "Two meetings look alike. Choose the right one.",
+      "no_candidate": "No meeting found around that time. The meeting may be on a calendar that is not connected.",
+      "weak": "No meeting matched its title and time closely enough.",
+      "no_date": "The summary has no date, so its meeting could not be looked up."
+    },
+    "refusedReason": {
+      "too_large": {
+        "title": "Too large",
+        "body": "The email was over the size limit.",
+        "action": "Ask your notetaker for a shorter summary email, without attachments."
+      },
+      "malformed": {
+        "title": "Broken email",
+        "body": "Its headers were broken or repeated, so it could not be checked.",
+        "action": "Send the summary again. If this keeps happening, the email may not be a real summary."
+      },
+      "could_not_verify_after_forwarding": {
+        "title": "Signature lost on the way",
+        "body": "Your mail service changed the email when it passed it on, so the notetaker's signature no longer matched.",
+        "action": "Use a Redirect rule instead of Forward (in Outlook: Redirect to). See the setup steps."
+      },
+      "changed_after_sending": {
+        "title": "Changed after sending",
+        "body": "The notetaker's signature is there but no longer matches: the text was changed after it was sent.",
+        "action": "If you did not expect this email, there is nothing to do. If it was your summary, check your forwarding rule and send it again."
+      },
+      "sender_not_verified": {
+        "title": "Sender not verified",
+        "body": "It claims to come from your notetaker or from one of your mailboxes, but no valid signature backs that up.",
+        "action": "If it was yours, your mail service may not sign the mail it sends. Set up a Redirect rule so the notetaker's own email arrives instead."
+      },
+      "not_from_your_notetaker": {
+        "title": "Not from your notetaker",
+        "body": "It does not come from a notetaker we accept, or someone else forwarded it.",
+        "action": "If you keep getting these, get a new address."
+      },
+      "unreadable": {
+        "title": "No readable text",
+        "body": "The email was genuine, but no readable text was left in it.",
+        "action": "Forward it again with the summary in the body of the email, not as an attachment."
+      }
+    },
+    "refusedFrom": "From {{domain}}",
+    "refusedFromUnknown": "From an unknown sender",
+    "refusedNotStored": "Refused emails are not stored by Meeting Guard AI. Only the reason, the day, a count and a verified sender domain are kept, for 30 days.",
+    "delete": {
+      "action": "Delete",
+      "title": "Delete this summary?",
+      "body": "It leaves our live database at once and our backups within 21 days. The copy at our email provider expires after {{providerDays}} days. The original email stays in your own mailbox.",
+      "confirm": "Delete",
+      "done": "Summary deleted"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "encrypted": "Encrypted in transit and at rest by Google Cloud. In addition, Meeting Guard AI encrypts each summary's text, subject and the email addresses in it with its own key, kept in Google Secret Manager. Your private address, the mailboxes you list, and details such as the date, the sender's domain and the meeting it is filed under do not get this extra layer. This is not end-to-end encryption: people with administrative access to our systems could technically decrypt it. Our email provider, Postmark, receives each email first and keeps it for {{providerDays}} days.",
+      "yoursOnly": "Only you can see your summaries; other Meeting Guard AI users cannot reach them.",
+      "deletable": "You can delete any summary, or all of them, at any time. They leave our live database at once and our backups within 21 days. The copy at our email provider expires after {{providerDays}} days. The original email stays in your own mailbox.",
+      "refused": "A summary that your notetaker did not sign, that was changed after it was sent, or that was not sent to one of your own mailboxes is refused, and its content is not kept by Meeting Guard AI. A real summary sent straight to your private address waits in your inbox for your OK."
+    },
+    "unavailable": {
+      "title": "Not available yet",
+      "body": "Meeting summaries are not available for your account yet."
+    }
+  },
+  "errors": {
+    "unauthenticated": "Sign in again with a verified email address to use meeting summaries.",
+    "not_enabled": "Meeting summaries are not available yet.",
+    "not_allowed": "Meeting summaries are not available for your account yet.",
+    "not_ready": "Your private address is not ready yet. Try again later.",
+    "invalid_request": "That did not work. Check what you entered and try again.",
+    "not_found": "This summary is no longer here. It may have been deleted.",
+    "invalid_meeting": "That meeting is no longer available. Choose another one.",
+    "rate_limited": "You asked for too many new addresses today. Try again tomorrow.",
+    "upstream_error": "Something went wrong on our side. Try again later.",
+    "generic": "Something went wrong. Try again."
+  },
+  "connect": {
+    "intro": "Send the summary your notetaker already writes to your private address. Meeting Guard AI files it under the meeting it belongs to.",
+    "notReady": "Summaries by email are still being set up. Check back soon.",
+    "create": "Create my private address",
+    "createHint": "You get an address only you know. Your notetaker's summaries go there through a mail rule.",
+    "created": "Your private address is ready",
+    "openInbox": "Open the summary inbox",
+    "address": {
+      "title": "Your private address",
+      "hint": "Keep this address to yourself. Never add it as a meeting guest or to a share list.",
+      "copy": "Copy",
+      "copied": "Address copied",
+      "share": "Share",
+      "shareMessage": "My Meeting Guard AI address for meeting summaries: {{address}}",
+      "regenerate": "Get a new address",
+      "regenerateTitle": "Get a new address?",
+      "regenerateBody": "Your current address stops working at once, and Meeting Guard AI no longer stores mail sent to it. Update your forwarding rule afterwards; Gmail will ask you to confirm the new address again.",
+      "regenerateConfirm": "Get a new address",
+      "regenerated": "Your new address is ready. Update your forwarding rule.",
+      "capped": "Your address received a lot of junk today, so more junk is no longer counted. Get a new address to stop it."
+    },
+    "mailboxes": {
+      "title": "Where your summaries arrive",
+      "hint": "The mailboxes your notetaker sends its summaries to. A summary is filed by itself only when it was sent to one of these.",
+      "empty": "No mailboxes yet. Add the one your notetaker sends its summaries to.",
+      "add": "Add a mailbox",
+      "label": "Email address",
+      "placeholder": "name@company.com",
+      "remove": "Remove {{address}}",
+      "save": "Save",
+      "saved": "Mailboxes saved",
+      "invalid": "Enter one email address, like name@company.com.",
+      "duplicate": "This mailbox is already on the list.",
+      "maxReached": "You can list up to {{max}} mailboxes.",
+      "reserved": "Your private address cannot be one of your mailboxes. Enter the mailbox your notetaker sends its summaries to.",
+      "unsaved": "Not saved yet. Press Save to keep your changes."
+    },
+    "gmail": {
+      "title": "Gmail confirmation code",
+      "body": "Gmail asked to confirm forwarding from {{address}}. Paste this code on the Gmail forwarding settings page, then press Verify.",
+      "code": "Code: {{code}}",
+      "copy": "Copy code",
+      "copied": "Code copied",
+      "open": "Open Gmail settings",
+      "dismiss": "Dismiss",
+      "received": "Received {{time}}",
+      "otherTitle": "Someone else asked to forward here",
+      "otherBody": "{{address}} is not one of your mailboxes. Someone else asked; ignore it.",
+      "ignore": "Ignore"
+    },
+    "notetakers": {
+      "title": "Notetakers that file by themselves",
+      "hint": "In your mail rule, use the sender address of your notetaker below. Its summaries are checked and filed under their meeting.",
+      "item": "{{name}}: {{sender}}",
+      "copy": "Copy",
+      "copied": "Copied",
+      "none": "No notetaker files by itself yet.",
+      "other": "Another notetaker, or none? Forward a summary to your private address by hand. It waits in your inbox, and one click files it."
+    },
+    "setup": {
+      "title": "Set up forwarding",
+      "tabs": {
+        "gmail": "Gmail",
+        "outlook": "Outlook and Microsoft 365",
+        "other": "Other"
+      },
+      "gmail": {
+        "steps": {
+          "step1": "Open Gmail settings, Forwarding and POP/IMAP, and press Add a forwarding address. Paste your private address, then press Next and Proceed.",
+          "step2": "Gmail sends a confirmation code to your private address. It shows up on this page within a minute. Paste it on the same Gmail page and press Verify.",
+          "step3": "Leave forwarding of all your mail off.",
+          "step4": "Open Filters and Blocked Addresses and press Create a new filter. In From, enter your notetaker's sender address and press Create filter.",
+          "step5": "Choose Forward it to, pick your private address and press Create filter."
+        },
+        "openForwarding": "Open forwarding settings",
+        "openFilters": "Open filter settings",
+        "workspace": "Google Workspace: if forwarding is greyed out, your administrator has to allow automatic forwarding first."
+      },
+      "outlook": {
+        "steps": {
+          "step1": "Open Outlook on the web, Settings, Mail, Rules, and press Add new rule.",
+          "step2": "Condition: From, your notetaker's sender address. Action: Redirect to, your private address. Save the rule.",
+          "step3": "Use Redirect, not Forward. Redirect keeps the notetaker as the sender, so its signature can be checked. Forward is not supported."
+        },
+        "openRules": "Open Outlook rules",
+        "company": "Company mailbox: Microsoft 365 blocks automatic forwarding to outside addresses by default. If nothing arrives, share the steps with your administrator."
+      },
+      "other": {
+        "steps": {
+          "step1": "In your mail service, create a rule for mail from your notetaker's sender address that sends it on to your private address.",
+          "step2": "Choose Redirect (or Bounce) if your mail service offers it. It keeps the notetaker's signature intact.",
+          "step3": "You can also forward one summary by hand from one of your mailboxes. It waits in your summary inbox for one click."
+        }
+      },
+      "admin": {
+        "title": "Steps for your administrator",
+        "hint": "Share these steps with whoever manages your company email.",
+        "share": "Share the steps",
+        "mailboxFallback": "my mailbox",
+        "microsoft": "I use Meeting Guard AI to receive my meeting summaries. A mail rule on {{mailbox}} redirects only my notetaker's summary emails to {{address}}. Microsoft 365 blocks automatic forwarding to outside addresses by default. To allow it for this one mailbox:\n1. In the Microsoft Defender portal (https://security.microsoft.com/antispam), create an outbound anti-spam policy that applies only to {{mailbox}}, with Automatic forwarding rules set to On - Forwarding is enabled.\n2. In the Exchange admin center (https://admin.exchange.microsoft.com/#/remotedomains), check that the Default remote domain allows automatic forwarding.\nNo other mail is forwarded.",
+        "google": "I use Meeting Guard AI to receive my meeting summaries. A Gmail filter on {{mailbox}} forwards only my notetaker's summary emails to {{address}}. Forwarding is greyed out in my Gmail settings. Please allow automatic forwarding for my account in the Google Admin console (https://admin.google.com), under Apps, Google Workspace, Gmail, End User Access.\nNo other mail is forwarded."
+      }
+    },
+    "activity": {
+      "title": "Activity",
+      "lastReceived": "Last summary received {{time}}",
+      "nothingYet": "Nothing received yet.",
+      "waiting": "Waiting for your first summary. This page checks every few seconds while it is open.",
+      "lastRefused": "Last refused {{time}}: {{reason}}",
+      "refusedToday_one": "{{count}} email refused today",
+      "refusedToday_other": "{{count}} emails refused today"
+    },
+    "microsoftHint": {
+      "title": "Nothing has arrived yet",
+      "body": "No summary has arrived in 24 hours. If you use a Microsoft 365 company mailbox, Microsoft may be blocking the redirect. Share the steps with your administrator.",
+      "action": "Steps for your administrator"
+    },
+    "checks": {
+      "title": "What we check",
+      "signature": "The summary carries your notetaker's own digital signature, and nothing in it changed after it was sent.",
+      "sender": "It comes from a notetaker sender we accept.",
+      "mailbox": "It was sent to one of the mailboxes you listed above.",
+      "fresh": "It is recent: written in the last two weeks.",
+      "match": "It is filed by itself only when its title and its time both match one of your meetings. Otherwise it waits in your summary inbox.",
+      "refused": "A summary that passes the first two checks but not the others, or one you forward by hand from a listed mailbox, waits in your summary inbox for your OK. Anything else is refused, and its content is not stored by Meeting Guard AI."
+    },
+    "disconnect": {
+      "action": "Disconnect",
+      "title": "Stop receiving summaries",
+      "body": "Your private address stops working at once. The summaries already here:",
+      "keep": "Keep them",
+      "delete": "Delete them",
+      "tasksStay": "Tasks you added from summaries stay in your tasks.",
+      "cancel": "Cancel",
+      "deleteTitle": "Delete all your summaries?",
+      "deleteBody": "They leave our live database at once and our backups within 21 days. The copy at our email provider expires after {{providerDays}} days. The original emails stay in your own mailbox. Tasks you added from summaries stay in your tasks.",
+      "deleteConfirm": "Disconnect and delete",
+      "doneKept": "Disconnected. Your summaries are kept.",
+      "doneDeleted": "Disconnected. Your summaries are deleted.",
+      "disconnected": "Not connected. Meeting Guard AI no longer stores mail sent to your old address, but our email provider keeps its copy for {{providerDays}} days. Remove the mail rule that forwards to that address.",
+      "reconnect": "Create my private address again",
+      "reconnectHint": "A new address counts toward the new addresses you can get in one day."
+    },
+    "retention": {
+      "title": "How long we keep summaries",
+      "filed": "Summaries filed under a meeting or kept: 12 months after they arrive, then deleted.",
+      "inbox": "Summaries waiting in the inbox: 60 days after they arrive, or 60 days after you move one back to the inbox, whichever is later.",
+      "refused": "Refused emails: only a daily count, the reason and a verified sender domain, for 30 days; never their content.",
+      "suggestions": "Suggested tasks are part of their summary and are deleted with it.",
+      "tasks": "Tasks you add are yours: they stay until you delete them, also after you delete the summary or disconnect. Their title and the people on them are copied from the suggestion and do not have the summary's extra encryption.",
+      "deleting": "Deleting: at once from our live database, from backups within 21 days; our email provider's copy after {{providerDays}} days; the original stays in your mailbox.",
+      "openai": "When you ask for suggestions, the summary text is sent to OpenAI through our server.",
+      "copies": "Copies outside our database: a task's reminder shows its title on your lock screen like any task; on WhatsApp the list and the sentences it quotes stay in your chat, its notification previews and your WhatsApp backups until you delete them there; a To Do or Google Tasks sync copies the task. Deleting the summary or disconnecting does not reach those copies."
+    },
+    "email": {
+      "title": "Other notetakers (email)",
+      "body": "Otter and other notetakers: forward the summary email they send you to your private address.",
+      "show": "Show the email setup",
+      "hide": "Hide the email setup"
+    },
+    "inboxRow": "Summary inbox"
+  },
+  "inbox": {
+    "waiting": {
+      "title": "Waiting for a meeting",
+      "empty": "Nothing is waiting. A summary that cannot be filed by itself shows up here."
+    },
+    "recent": {
+      "title": "Filed recently",
+      "empty": "No summaries filed yet.",
+      "filedUnder": "Filed under {{title}}",
+      "kept": "Kept without a meeting"
+    },
+    "refused": {
+      "title": "Refused",
+      "show": "Show refused",
+      "hide": "Hide refused",
+      "row_one": "{{count}} refused on {{day}}",
+      "row_other": "{{count}} refused on {{day}}",
+      "empty": "Nothing refused in the last 30 days."
+    },
+    "fileUnder": "File under {{title}}",
+    "choose": "Choose a meeting",
+    "keep": "Keep without a meeting",
+    "kept": "Kept without a meeting",
+    "filed": "Filed under {{title}}",
+    "noSuggestions": "No suggestions, because this summary was not addressed to you. If it is yours, choose its meeting yourself.",
+    "more": "Only the latest {{count}} are shown.",
+    "openSetup": "Address and setup",
+    "empty": {
+      "title": "No summaries yet",
+      "body": "When a summary arrives from Fathom or another notetaker, it is filed under its meeting or waits here.",
+      "action": "Set up forwarding"
+    },
+    "settings": "Summary settings",
+    "refresh": "Look for matching meetings again"
+  },
+  "attach": {
+    "title": "Choose a meeting",
+    "moveTitle": "Move to another meeting",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "summaryDay": "Day of the summary",
+    "noMeetings": "No meetings that day. Try another day.",
+    "loading": "Loading meetings...",
+    "allDay": "All day",
+    "cancelled": "Cancelled",
+    "occurrence": "One meeting of a series",
+    "file": "File here",
+    "filed": "Filed under {{title}}",
+    "moved": "Moved to {{title}}",
+    "current": "Filed here now",
+    "cancel": "Cancel"
+  },
+  "view": {
+    "loading": "Loading summary...",
+    "notFound": "This summary is no longer here.",
+    "match": {
+      "auto": "Filed under {{title}}, {{time}}. Matched automatically by title and time.",
+      "user": "Filed under {{title}}, {{time}}. Filed by you.",
+      "inbox": "Not filed yet: waiting for a meeting.",
+      "kept": "Kept without a meeting."
+    },
+    "tldrHeading": "Your notetaker's own summary",
+    "tldrNote": "The notetaker wrote this overview itself. Check it against the details below.",
+    "textHeading": "Text",
+    "owner": "Owner: {{owner}}",
+    "due": "Due: {{due}}",
+    "checkbox": {
+      "done": "Done",
+      "open": "Open"
+    },
+    "flag": {
+      "possible_instruction": "Reads like an instruction. It is shown as plain text only.",
+      "has_link": "Contains a link, shown as plain text.",
+      "truncated": "Cut short because it was too long."
+    },
+    "truncated": "This summary was cut short because it was very long.",
+    "linksPlain": "Links are shown as plain text. Copy one to open it in your browser.",
+    "subject": "Subject: {{subject}}",
+    "from": "From: {{address}}",
+    "copyText": "Copy text",
+    "copied": "Text copied",
+    "notThisMeeting": "Not this meeting",
+    "notThisMeetingTitle": "Not this meeting?",
+    "notThisMeetingBody": "The summary goes back to your summary inbox, and this meeting is not suggested for it again.",
+    "notThisMeetingConfirm": "Back to the inbox",
+    "detached": "Moved back to your summary inbox",
+    "move": "Move",
+    "choose": "Choose a meeting",
+    "keep": "Keep without a meeting",
+    "notFoundBody": "It may have been deleted, here or on another device. The original email stays in your own mailbox.",
+    "emailHeading": "Email details",
+    "trust": {
+      "notBound": "It was not addressed to one of the mailboxes you listed. Check that it belongs to you.",
+      "notFresh": "It arrived long after it was written, or its sending time could not be checked."
+    },
+    "review": "Review commitments",
+    "reviewCount": "Review commitments ({{count}})",
+    "retentionLink": "How long we keep summaries",
+    "keptUntil": "This summary is kept until {{date}}.",
+    "truncatedHint": "Only the first part was kept when it arrived. The original email stays in your own mailbox.",
+    "copiesNote_one": "{{count}} notetaker sent a summary of this meeting.",
+    "copiesNote_other": "{{count}} notetakers sent a summary of this meeting.",
+    "copiesLabel": "Summaries of this meeting",
+    "copyTab": "Show the summary from {{name}}"
+  },
+  "meeting": {
+    "title_one": "Notetaker summary",
+    "title_other": "Notetaker summaries",
+    "received": "Received {{time}}",
+    "occurrence": "For the meeting on {{date}}",
+    "open": "Open the summary {{title}}",
+    "copyNamed": "{{name}}",
+    "copyNamedNumbered": "{{name}} {{number}}",
+    "copyForwarded": "Forwarded copy",
+    "copyForwardedNumbered": "Forwarded copy {{number}}"
+  },
+  "commitments": {
+    "title": "Suggested tasks",
+    "entry": {
+      "review": "Review commitments",
+      "reviewCount": "Review commitments ({{count}})",
+      "added_one": "{{count}} added to your tasks",
+      "added_other": "{{count}} added to your tasks",
+      "empty": "No commitments found",
+      "stale": "The summary changed: prepare the suggestions again (free)",
+      "preparing": "Being prepared"
+    },
+    "header": {
+      "count_one": "{{count}} suggestion",
+      "count_other": "{{count}} suggestions",
+      "open_one": "{{count}} still to review",
+      "open_other": "{{count}} still to review",
+      "added_one": "{{count}} in your tasks",
+      "added_other": "{{count}} in your tasks"
+    },
+    "mode": {
+      "ai": "Suggested by AI",
+      "as_written": "As written",
+      "switchToAi": "Suggest tasks with AI",
+      "switchToAsWritten": "Show the action items as written",
+      "aiCost": "Uses 1 AI action, the first time only.",
+      "asWrittenFree": "Free. No AI is used."
+    },
+    "notice": {
+      "title": "Before Meeting Guard AI reads this summary",
+      "body": "To suggest tasks, Meeting Guard AI sends the text of this summary to OpenAI through our server. OpenAI does not use it to train its models by default and may keep it for a limited time to check for abuse. Nothing becomes a task until you accept it.",
+      "continue": "Continue",
+      "asWritten": "Show the action items as written"
+    },
+    "start": {
+      "title": "Turn this summary into tasks",
+      "body": "Meeting Guard AI can read your notetaker's summary and suggest the tasks it mentions, each with the sentence it came from. Nothing becomes a task until you accept it.",
+      "ai": "Suggest tasks with AI",
+      "asWritten": "Show the action items as written",
+      "costs": "As written: free, no AI is used. With AI: 1 AI action, the first time only."
+    },
+    "loading": {
+      "get": "Loading the suggested tasks...",
+      "ai": "Reading your notetaker's summary. This uses 1 AI action, the first time only.",
+      "asWritten": "Reading the action items..."
+    },
+    "preparing": {
+      "title": "Being prepared",
+      "body": "The suggested tasks for this summary are being prepared. This can take a minute or two; they appear here when they are ready.",
+      "slow": "This is taking longer than usual. Try again in a moment."
+    },
+    "empty": {
+      "title": "No commitments found.",
+      "ai": "Meeting Guard AI found no commitments in this summary.",
+      "asWritten": "This summary has no action items to list.",
+      "tryAsWritten": "Show the action items as written",
+      "tryAi": "Suggest tasks with AI"
+    },
+    "stale": {
+      "title": "This summary changed",
+      "body": "This summary changed. Prepare the suggestions again.",
+      "free": "Preparing them again is free.",
+      "action": "Prepare again",
+      "readOnly": "This is the list from before the change. Prepare it again to add or change tasks."
+    },
+    "quota": {
+      "title": "AI allowance used up",
+      "body": "Your AI allowance is used up. The action items as written are still free.",
+      "resets": "Your allowance renews: {{time}}.",
+      "plans": "See plans",
+      "asWritten": "Show the action items as written"
+    },
+    "origin": {
+      "suggested": {
+        "meeting": "Suggested from your notetaker's summary of {{meeting}}, {{date}}.",
+        "meetingNoDate": "Suggested from your notetaker's summary of {{meeting}}.",
+        "kept": "Suggested from your notetaker's summary of {{date}} (not filed under a meeting).",
+        "keptNoDate": "Suggested from your notetaker's summary (not filed under a meeting).",
+        "forwarded": "Suggested from a summary forwarded from {{address}}.",
+        "forwardedNoAddress": "Suggested from a summary forwarded from one of your mailboxes.",
+        "notAddressed": "Suggested from a notetaker summary that was not sent to one of your mailboxes."
+      },
+      "asWritten": {
+        "meeting": "From your notetaker's summary of {{meeting}}, {{date}}.",
+        "meetingNoDate": "From your notetaker's summary of {{meeting}}.",
+        "kept": "From your notetaker's summary of {{date}} (not filed under a meeting).",
+        "keptNoDate": "From your notetaker's summary (not filed under a meeting).",
+        "forwarded": "From a summary forwarded from {{address}}.",
+        "forwardedNoAddress": "From a summary forwarded from one of your mailboxes.",
+        "notAddressed": "From a notetaker summary that was not sent to one of your mailboxes."
+      },
+      "notAttended": "Meeting Guard AI did not attend this meeting.",
+      "aiWritten": "Written by AI from your notetaker's text. Check names, dates and meaning before you add them.",
+      "asWrittenLine": "The action items exactly as your notetaker wrote them."
+    },
+    "banner": {
+      "old_summary": "We could not confirm when this summary was sent, so nothing is selected for you.",
+      "not_addressed_to_you": "This summary was not sent to one of your mailboxes. It may be about someone else's meeting, so choose each item yourself.",
+      "forwarded": "This summary was forwarded from {{address}} and the notetaker's signature could not be checked, so nothing is selected for you.",
+      "forwardedNoAddress": "This summary was forwarded from one of your mailboxes and the notetaker's signature could not be checked, so nothing is selected for you.",
+      "possible_instruction": "Part of this summary reads like instructions to software. Nothing is selected for you; read each item.",
+      "truncated": "Only the first part of a long summary was read.",
+      "meetingChanged": "Filed under another meeting since these suggestions were prepared. Tasks you already added stay linked to the meeting they were added under."
+    },
+    "reminder": {
+      "title": "Reminder for items without a date",
+      "choice": {
+        "tomorrow": "Tomorrow at {{time}}",
+        "dayAfter": "The day after tomorrow at {{time}}",
+        "nextMonday": "Next Monday at {{time}}",
+        "pick": "Pick a date and time",
+        "picked": "{{date}} at {{time}}",
+        "none": "No reminder"
+      },
+      "yourChoice": "Your choice. The summary gives no date.",
+      "pastPick": "That time has already passed. Pick a later one.",
+      "group": {
+        "tomorrow_one": "{{count}} reminder tomorrow at {{time}}",
+        "tomorrow_other": "{{count}} reminders tomorrow at {{time}}",
+        "dayAfter_one": "{{count}} reminder the day after tomorrow at {{time}}",
+        "dayAfter_other": "{{count}} reminders the day after tomorrow at {{time}}",
+        "nextMonday_one": "{{count}} reminder next Monday at {{time}}",
+        "nextMonday_other": "{{count}} reminders next Monday at {{time}}",
+        "picked_one": "{{count}} reminder on {{date}} at {{time}}",
+        "picked_other": "{{count}} reminders on {{date}} at {{time}}",
+        "none_one": "{{count}} item without a reminder",
+        "none_other": "{{count}} items without a reminder"
+      },
+      "groupHint": "Reminders set for the same time arrive together."
+    },
+    "card": {
+      "fromSummary": "From the summary:",
+      "section": "Section: {{heading}}",
+      "edit": "Edit",
+      "drop": "Drop",
+      "dropped": "Dropped",
+      "restore": "Restore",
+      "inTasks": "In your tasks",
+      "openTask": "Open task",
+      "undo": "Undo",
+      "removedFromTasks": "Removed from your tasks",
+      "addAgain": "Add again",
+      "alreadyAdded": "Already added",
+      "via": {
+        "app": "Added in the app",
+        "whatsapp": "Added on WhatsApp"
+      },
+      "edited": "Edited by you",
+      "readOnly": "Prepare the suggestions again to change this one."
+    },
+    "dropped": {
+      "title_one": "{{count}} dropped",
+      "title_other": "{{count}} dropped",
+      "show": "Show dropped",
+      "hide": "Hide dropped"
+    },
+    "owner": {
+      "you": "You",
+      "guess": "You? (the summary says: {{name}})",
+      "named": "Owner in the summary: {{name}}",
+      "none": "No owner named",
+      "title": "{{name}}: {{what}}",
+      "followUp": "A follow-up for you: the task title starts with {{name}}."
+    },
+    "due": {
+      "date": "Due {{date}}",
+      "dateTime": "Due {{date}} at {{time}}",
+      "says": "The summary says: {{quote}}",
+      "withQuote": "Due {{date}} (the summary says: {{quote}})",
+      "overdue": "Overdue: the summary says {{date}}",
+      "overdueQuote": "Overdue (the summary says: {{quote}}). No reminder until you pick one.",
+      "noReminderUntilPick": "No reminder until you pick one.",
+      "meetingTime": "{{time}} meeting time ({{zone}})",
+      "noDate": "Your choice. The summary gives no date.",
+      "noDateReminder": "No date in the summary. Reminder: {{when}}, your choice.",
+      "reminderChip": "Reminder {{when}}, your choice",
+      "noReminder": "No reminder"
+    },
+    "chip": {
+      "overdue": "Overdue",
+      "payment_like": "Payment or code",
+      "possible_instruction": "Reads like an instruction",
+      "suggested": "Notetaker's suggestion",
+      "checklist": "Checklist",
+      "similar_added": "Maybe added already",
+      "owner_guess": "Check the owner",
+      "has_link": "Has a link",
+      "truncated": "Cut short",
+      "lowConfidence": "Check this one"
+    },
+    "reason": {
+      "suggested": "Suggested by your notetaker, not said in the meeting.",
+      "checklist": "Part of a checklist.",
+      "payment_like": "Check this one: it mentions a payment or a code.",
+      "similar_added": "Looks like a task you already added.",
+      "possible_instruction": "It reads like an instruction to software. Read it before you add it.",
+      "owner_guess": "Only your first name matches the owner. Check that it is you.",
+      "lowConfidence": "Meeting Guard AI is not sure this is a commitment.",
+      "has_link": "Its link stays plain text in the summary and is not added to the task title.",
+      "truncated": "This item was cut short because it was too long."
+    },
+    "footer": {
+      "acceptAll": "Accept all ({{count}})",
+      "acceptSelected_one": "Add {{count}} selected",
+      "acceptSelected_other": "Add {{count}} selected",
+      "selectAll": "Select all",
+      "clearSelection": "Clear selection",
+      "nothingSelected": "Select the tasks you want to add.",
+      "adding": "Adding tasks..."
+    },
+    "result": {
+      "added_one": "Added {{count}} task, with its reminder.",
+      "added_other": "Added {{count}} tasks, with their reminders.",
+      "addedNoReminder_one": "Added {{count}} task.",
+      "addedNoReminder_other": "Added {{count}} tasks.",
+      "addedSomeReminders_one": "Added {{count}} task, with its reminder.",
+      "addedSomeReminders_other": "Added {{count}} tasks. The ones with a reminder keep it.",
+      "alreadyAdded_one": "{{count}} was already in your tasks.",
+      "alreadyAdded_other": "{{count}} were already in your tasks.",
+      "notOpen_one": "{{count}} was already handled, here or on another device.",
+      "notOpen_other": "{{count}} were already handled, here or on another device.",
+      "dropped": "Dropped",
+      "restored": "Restored",
+      "removed": "Removed from your tasks",
+      "changed": "This task was changed after it was added, so it was not removed. Open it to change or delete it.",
+      "stale": "These suggestions changed on another device. Check them and try again."
+    },
+    "edit": {
+      "title": "Edit task",
+      "titleLabel": "Title",
+      "titleRequired": "Enter a title.",
+      "titleTooLong": "Use at most {{max}} characters.",
+      "owner": "Whose task is it?",
+      "ownerYou": "Mine",
+      "ownerNamed": "{{name}}, as in the summary",
+      "ownerOther": "Someone else",
+      "ownerOtherLabel": "Their name",
+      "ownerOtherRequired": "Enter their name.",
+      "ownerNobody": "Nobody in particular",
+      "ownerHint": "A task for someone else is a follow-up for you: its title starts with their name.",
+      "due": "Due date",
+      "dueTime": "Time",
+      "pickDate": "Pick a date",
+      "pickTime": "Pick a time",
+      "clearDate": "No due date",
+      "clearTime": "No time",
+      "reminder": "Reminder",
+      "timeNeedsDate": "Pick a date before you pick a time.",
+      "reminderNeedsTime": "A reminder needs a due time.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "discardTitle": "Discard your changes?",
+      "discardBody": "Your changes to this task will be lost.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing"
+    },
+    "leave": {
+      "title": "Leave without adding?",
+      "body": "Your edits are only on this page and will be lost.",
+      "leave": "Leave",
+      "stay": "Stay"
+    },
+    "keep": {
+      "until": "This summary is kept until {{date}}. Tasks you add stay until you delete them.",
+      "rules": "How long we keep summaries",
+      "deleteKeepTasks": "Delete the summary, keep my tasks",
+      "deleteTitle": "Delete the summary and keep your tasks?",
+      "deleteBody": "The summary and its suggestions leave our live database at once and our backups within 21 days. The copy at our email provider expires after {{providerDays}} days. The tasks you added stay in your tasks.",
+      "deleteConfirm": "Delete the summary",
+      "deleted": "Summary deleted. Your tasks are kept.",
+      "delete": "Delete"
+    },
+    "errors": {
+      "quota_exceeded": "Your AI allowance is used up. The action items as written are still free.",
+      "stale": "These suggestions changed on another device. Check them and try again.",
+      "upstream_error": "Suggested tasks are not available right now. Try again, or show the action items as written.",
+      "not_found": "This summary is no longer here. It may have been deleted or moved back to the inbox.",
+      "invalid_request": "That did not work. Check the task and try again.",
+      "offline": "You are offline. Connect to the internet and try again.",
+      "timeout": "This took too long. Try again.",
+      "decideUnconfirmed": "Meeting Guard AI could not confirm this change, and it may have been saved. Check the list before you try again; trying again never adds the same task twice.",
+      "notFiled": "This summary is waiting for a meeting. File it or keep it first, then review its commitments.",
+      "generic": "Something went wrong. Try again.",
+      "retry": "Try again"
+    }
+  },
+  "fathom": {
+    "title": "Connect Fathom",
+    "recommended": "Recommended",
+    "body": "Sign in to Fathom once. After each meeting Fathom records, the summary arrives here on its own and is filed under the right meeting.",
+    "connect": "Connect Fathom",
+    "note": "We read only the summary and the action items, never the recording or the transcript. Fathom writes its summaries in English.",
+    "connectedTitle": "Fathom is connected",
+    "connectedBody": "New summaries arrive on their own after each meeting Fathom records.",
+    "connectedSince": "Connected {{time}}",
+    "lastSummary": "Last summary {{time}}",
+    "noSummaryYet": "No summary yet. The next meeting Fathom records shows up here.",
+    "forwardHint": "If you forward Fathom emails to your private address, you can stop now: Fathom summaries arrive on their own.",
+    "disconnect": "Disconnect Fathom",
+    "disconnectTitle": "Disconnect Fathom?",
+    "disconnectBody": "New Fathom summaries stop arriving. The summaries you already have stay.",
+    "disconnectConfirm": "Disconnect",
+    "cancel": "Cancel",
+    "connected": "Fathom is connected.",
+    "disconnected": "Fathom is disconnected.",
+    "remoteNotRemoved": "We could not reach Fathom. You can remove the webhook under API Access in your Fathom settings.",
+    "errors": {
+      "expired": "The Fathom sign-in took too long. Try again.",
+      "not_allowed": "Connect Fathom is not available for this account yet.",
+      "fathom_refused": "Fathom did not accept the sign-in. Try again.",
+      "fathom_unavailable": "Fathom is not responding right now. Try again later.",
+      "server_error": "Something went wrong while connecting Fathom. Try again."
+    },
+    "webPending": "Connecting Fathom from the website is almost ready. For now, connect it in the Meeting Guard AI app on your phone; its summaries then show up here too.",
+    "connecting": "Finishing the Fathom sign-in."
+  },
+  "help": {
+    "title": "How meeting summaries work",
+    "open": "Help",
+    "close": "Close"
+  },
+  "nav": "Summaries",
+  "tabs": {
+    "inbox": "Summary inbox",
+    "setup": "Address and setup"
+  },
+  "back": "All summaries"
+} as const;
+
+export const summariesEs: Record<string, unknown> = {
+  "row": {
+    "title": "Minutas de reuniones",
+    "waiting_one": "{{count}} minuta espera una reunión",
+    "waiting_other": "{{count}} minutas esperan una reunión"
+  },
+  "common": {
+    "productLine": "Meeting Guard AI no se une a tus reuniones, no las graba y no las escucha.",
+    "productLineMore": "Archiva en la reunión correcta la minuta que tu propio asistente de notas ya te envía por correo.",
+    "notAttended": "Meeting Guard AI no asistió a esta reunión. Este texto viene de tu asistente de notas.",
+    "otherRecorder": "Una minuta puede venir de una reunión que grabó otra persona.",
+    "unknownSender": "un remitente desconocido",
+    "untitled": "Minuta sin título",
+    "received": "Recibida {{time}}",
+    "summaryDate": "Fecha en la minuta: {{date}}",
+    "noSummaryDate": "La minuta no tiene fecha",
+    "loading": "Cargando minutas...",
+    "retry": "Reintentar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo.",
+    "shareCopied": "No se puede compartir aquí, así que el texto se copió. Pégalo en un mensaje.",
+    "origin": {
+      "vendor": "Escrita por tu asistente de notas ({{domain}}), recibida {{time}}. Firma comprobada.",
+      "vendorNoDomain": "Escrita por tu asistente de notas, recibida {{time}}. Firma comprobada.",
+      "forwarded": "Reenviada desde {{address}}. No se pudo comprobar la firma del propio asistente de notas.",
+      "forwardedNoAddress": "Reenviada desde uno de tus buzones. No se pudo comprobar la firma del propio asistente de notas."
+    },
+    "chip": {
+      "vendor_verified": "De tu asistente de notas",
+      "user_forwarded": "Reenviada"
+    },
+    "status": {
+      "matched": "Archivada en una reunión",
+      "inbox": "Esperando una reunión",
+      "kept": "Guardada sin reunión",
+      "refused": "Rechazada"
+    },
+    "method": {
+      "auto": "Archivada automáticamente por título y hora",
+      "user": "Archivada por ti"
+    },
+    "inboxReason": {
+      "old_summary": "Llegó mucho después de escribirse, o no se pudo comprobar cuándo se envió, así que no se archivó automáticamente.",
+      "not_addressed_to_you": "No iba dirigida a ninguno de tus buzones, por ejemplo porque se envió directamente a tu dirección privada. Comprueba que es tuya antes de archivarla.",
+      "user_forwarded": "La reenviaste tú. Elige la reunión a la que pertenece.",
+      "needs_confirmation": "Una reunión parece la correcta. Confírmala antes de archivar la minuta.",
+      "ambiguous": "Dos reuniones se parecen. Elige la correcta.",
+      "no_candidate": "No hay ninguna reunión cerca de esa hora. Puede que esté en un calendario que no está conectado.",
+      "weak": "Ninguna reunión coincide lo suficiente con su título y su hora.",
+      "no_date": "La minuta no tiene fecha, así que no se pudo buscar su reunión."
+    },
+    "refusedReason": {
+      "too_large": {
+        "title": "Demasiado grande",
+        "body": "El correo superaba el límite de tamaño.",
+        "action": "Pide a tu asistente de notas un correo de minuta más corto, sin archivos adjuntos."
+      },
+      "malformed": {
+        "title": "Correo dañado",
+        "body": "Sus encabezados estaban dañados o repetidos, así que no se pudo comprobar.",
+        "action": "Vuelve a enviar la minuta. Si sigue pasando, puede que el correo no sea una minuta real."
+      },
+      "could_not_verify_after_forwarding": {
+        "title": "Firma perdida por el camino",
+        "body": "Tu servicio de correo modificó el correo al reenviarlo, así que la firma del asistente de notas ya no coincidía.",
+        "action": "Usa una regla de Redirigir en lugar de Reenviar (en Outlook: Redirigir a). Consulta los pasos de configuración."
+      },
+      "changed_after_sending": {
+        "title": "Modificada después del envío",
+        "body": "La firma del asistente de notas está presente, pero ya no coincide: el texto se cambió después de enviarse.",
+        "action": "Si no esperabas este correo, no tienes que hacer nada. Si era tu minuta, revisa tu regla de reenvío y vuelve a enviarla."
+      },
+      "sender_not_verified": {
+        "title": "Remitente no verificado",
+        "body": "Dice venir de tu asistente de notas o de uno de tus buzones, pero ninguna firma válida lo respalda.",
+        "action": "Si era tuya, puede que tu servicio de correo no firme los mensajes que envía. Crea una regla de Redirigir para que llegue el correo original del asistente de notas."
+      },
+      "not_from_your_notetaker": {
+        "title": "No es de tu asistente de notas",
+        "body": "No viene de un asistente de notas que aceptemos, o lo reenvió otra persona.",
+        "action": "Si sigues recibiendo correos así, pide una dirección nueva."
+      },
+      "unreadable": {
+        "title": "Sin texto legible",
+        "body": "El correo era auténtico, pero no le quedaba texto legible.",
+        "action": "Vuelve a reenviar el correo con la minuta en el cuerpo, no como archivo adjunto."
+      }
+    },
+    "refusedFrom": "De {{domain}}",
+    "refusedFromUnknown": "De un remitente desconocido",
+    "refusedNotStored": "Meeting Guard AI no guarda los correos rechazados. Solo conserva el motivo, el día, un recuento y el dominio del remitente cuando está verificado, durante 30 días.",
+    "delete": {
+      "action": "Eliminar",
+      "title": "¿Eliminar esta minuta?",
+      "body": "Sale de nuestra base de datos activa en el acto y de nuestras copias de seguridad en un plazo de 21 días. La copia de nuestro proveedor de correo caduca a los {{providerDays}} días. El correo original se queda en tu propio buzón.",
+      "confirm": "Eliminar",
+      "done": "Minuta eliminada"
+    },
+    "privacy": {
+      "title": "Privacidad",
+      "encrypted": "Google Cloud cifra tus minutas en tránsito y en reposo. Además, Meeting Guard AI cifra el texto de cada minuta, su asunto y las direcciones de correo que contiene con una clave propia, guardada en Google Secret Manager. Tu dirección privada, los buzones que indicas y datos como la fecha, el dominio del remitente y la reunión en la que está archivada no tienen esta capa adicional. No es cifrado de extremo a extremo: las personas con acceso administrativo a nuestros sistemas podrían técnicamente descifrarlas. Nuestro proveedor de correo, Postmark, recibe primero cada correo y lo conserva durante {{providerDays}} días.",
+      "yoursOnly": "Solo tú puedes ver tus minutas; los demás usuarios de Meeting Guard AI no pueden acceder a ellas.",
+      "deletable": "Puedes eliminar cualquier minuta, o todas, cuando quieras. Salen de nuestra base de datos activa en el acto y de nuestras copias de seguridad en un plazo de 21 días. La copia de nuestro proveedor de correo caduca a los {{providerDays}} días. El correo original se queda en tu propio buzón.",
+      "refused": "Una minuta que tu asistente de notas no firmó, que se modificó después de enviarse o que no se envió a uno de tus propios buzones se rechaza, y Meeting Guard AI no guarda su contenido. Una minuta real enviada directamente a tu dirección privada espera en tu bandeja hasta que des tu visto bueno."
+    },
+    "unavailable": {
+      "title": "Todavía no disponible",
+      "body": "Las minutas de reuniones todavía no están disponibles para tu cuenta."
+    }
+  },
+  "errors": {
+    "unauthenticated": "Vuelve a iniciar sesión con un correo verificado para usar las minutas de reuniones.",
+    "not_enabled": "Las minutas de reuniones todavía no están disponibles.",
+    "not_allowed": "Las minutas de reuniones todavía no están disponibles para tu cuenta.",
+    "not_ready": "Tu dirección privada todavía no está lista. Inténtalo de nuevo más tarde.",
+    "invalid_request": "No funcionó. Revisa lo que escribiste e inténtalo de nuevo.",
+    "not_found": "Esta minuta ya no está aquí. Puede que se haya eliminado.",
+    "invalid_meeting": "Esa reunión ya no está disponible. Elige otra.",
+    "rate_limited": "Hoy pediste demasiadas direcciones nuevas. Inténtalo de nuevo mañana.",
+    "upstream_error": "Algo falló de nuestro lado. Inténtalo de nuevo más tarde.",
+    "generic": "Algo salió mal. Inténtalo de nuevo."
+  },
+  "connect": {
+    "intro": "Envía a tu dirección privada la minuta que tu asistente de notas ya escribe. Meeting Guard AI la archiva en la reunión a la que pertenece.",
+    "notReady": "Las minutas por correo todavía se están configurando. Vuelve a mirar pronto.",
+    "create": "Crear mi dirección privada",
+    "createHint": "Recibes una dirección que solo tú conoces. Las minutas de tu asistente de notas llegan a ella mediante una regla de correo.",
+    "created": "Tu dirección privada está lista",
+    "openInbox": "Abrir la bandeja de minutas",
+    "address": {
+      "title": "Tu dirección privada",
+      "hint": "No compartas esta dirección. Nunca la añadas como invitada a una reunión ni a una lista para compartir.",
+      "copy": "Copiar",
+      "copied": "Dirección copiada",
+      "share": "Compartir",
+      "shareMessage": "Mi dirección de Meeting Guard AI para las minutas de reuniones: {{address}}",
+      "regenerate": "Obtener una dirección nueva",
+      "regenerateTitle": "¿Obtener una dirección nueva?",
+      "regenerateBody": "Tu dirección actual deja de funcionar en el acto y Meeting Guard AI ya no guarda el correo que llegue a ella. Después actualiza tu regla de reenvío; Gmail te pedirá que vuelvas a confirmar la dirección nueva.",
+      "regenerateConfirm": "Obtener una dirección nueva",
+      "regenerated": "Tu dirección nueva está lista. Actualiza tu regla de reenvío.",
+      "capped": "Hoy tu dirección recibió mucho correo basura, así que ya no se cuenta más. Obtén una dirección nueva para cortarlo."
+    },
+    "mailboxes": {
+      "title": "Dónde llegan tus minutas",
+      "hint": "Los buzones a los que tu asistente de notas envía sus minutas. Una minuta se archiva sola únicamente si se envió a uno de ellos.",
+      "empty": "Todavía no hay buzones. Añade el buzón al que tu asistente de notas envía sus minutas.",
+      "add": "Añadir un buzón",
+      "label": "Dirección de correo",
+      "placeholder": "nombre@empresa.com",
+      "remove": "Quitar {{address}}",
+      "save": "Guardar",
+      "saved": "Buzones guardados",
+      "invalid": "Escribe una sola dirección de correo, por ejemplo nombre@empresa.com.",
+      "duplicate": "Este buzón ya está en la lista.",
+      "maxReached": "Puedes indicar hasta {{max}} buzones.",
+      "reserved": "Tu dirección privada no puede ser uno de tus buzones. Escribe el buzón al que tu asistente de notas envía sus minutas.",
+      "unsaved": "Todavía sin guardar. Pulsa Guardar para conservar los cambios."
+    },
+    "gmail": {
+      "title": "Código de confirmación de Gmail",
+      "body": "Gmail pidió confirmar el reenvío desde {{address}}. Pega este código en la página de reenvío de la configuración de Gmail y pulsa Verificar.",
+      "code": "Código: {{code}}",
+      "copy": "Copiar código",
+      "copied": "Código copiado",
+      "open": "Abrir la configuración de Gmail",
+      "dismiss": "Descartar",
+      "received": "Recibido {{time}}",
+      "otherTitle": "Otra persona pidió reenviar aquí",
+      "otherBody": "{{address}} no es uno de tus buzones. Lo pidió otra persona; ignóralo.",
+      "ignore": "Ignorar"
+    },
+    "notetakers": {
+      "title": "Asistentes de notas que se archivan solos",
+      "hint": "En tu regla de correo, usa la dirección de remitente de tu asistente de notas que aparece abajo. Sus minutas se verifican y se archivan en su reunión.",
+      "item": "{{name}}: {{sender}}",
+      "copy": "Copiar",
+      "copied": "Copiada",
+      "none": "Todavía ningún asistente de notas se archiva solo.",
+      "other": "¿Otro asistente de notas, o ninguno? Reenvía una minuta a tu dirección privada a mano. Espera en tu bandeja y la archivas con un clic."
+    },
+    "setup": {
+      "title": "Configurar el reenvío",
+      "tabs": {
+        "gmail": "Gmail",
+        "outlook": "Outlook y Microsoft 365",
+        "other": "Otro"
+      },
+      "gmail": {
+        "steps": {
+          "step1": "Abre la configuración de Gmail, Reenvío y correo POP/IMAP, y pulsa Añadir una dirección de reenvío. Pega tu dirección privada y pulsa Siguiente y Continuar.",
+          "step2": "Gmail envía un código de confirmación a tu dirección privada. Aparece en esta página en menos de un minuto. Pégalo en la misma página de Gmail y pulsa Verificar.",
+          "step3": "Deja desactivado el reenvío de todo tu correo.",
+          "step4": "Abre Filtros y direcciones bloqueadas y pulsa Crear un filtro. En De, escribe la dirección de envío de tu asistente de notas y pulsa Crear filtro.",
+          "step5": "Elige Reenviarlo a, selecciona tu dirección privada y pulsa Crear filtro."
+        },
+        "openForwarding": "Abrir la configuración de reenvío",
+        "openFilters": "Abrir la configuración de filtros",
+        "workspace": "Google Workspace: si el reenvío aparece desactivado en gris, tu administrador tiene que permitir antes el reenvío automático."
+      },
+      "outlook": {
+        "steps": {
+          "step1": "Abre Outlook en la web, Configuración, Correo, Reglas, y pulsa Agregar nueva regla.",
+          "step2": "Condición: De, la dirección de envío de tu asistente de notas. Acción: Redirigir a, tu dirección privada. Guarda la regla.",
+          "step3": "Usa Redirigir, no Reenviar. Redirigir mantiene al asistente de notas como remitente, así que su firma se puede comprobar. Reenviar no es compatible."
+        },
+        "openRules": "Abrir las reglas de Outlook",
+        "company": "Buzón de empresa: Microsoft 365 bloquea por defecto el reenvío automático a direcciones externas. Si no llega nada, comparte los pasos con tu administrador."
+      },
+      "other": {
+        "steps": {
+          "step1": "En tu servicio de correo, crea una regla para el correo de la dirección de envío de tu asistente de notas que lo envíe a tu dirección privada.",
+          "step2": "Elige Redirigir (o Rebotar) si tu servicio de correo lo ofrece. Así la firma del asistente de notas llega intacta.",
+          "step3": "También puedes reenviar a mano una minuta desde uno de tus buzones. Espera en tu bandeja de minutas hasta que la archives con un clic."
+        }
+      },
+      "admin": {
+        "title": "Pasos para tu administrador",
+        "hint": "Comparte estos pasos con quien gestione el correo de tu empresa.",
+        "share": "Compartir los pasos",
+        "mailboxFallback": "mi buzón",
+        "microsoft": "Uso Meeting Guard AI para recibir las minutas de mis reuniones. Una regla de correo en {{mailbox}} redirige a {{address}} solo los correos de minuta de mi asistente de notas. Microsoft 365 bloquea por defecto el reenvío automático a direcciones externas. Para permitirlo solo en este buzón:\n1. En el portal de Microsoft Defender (https://security.microsoft.com/antispam), crea una directiva contra correo no deseado saliente que se aplique solo a {{mailbox}}, con las reglas de reenvío automático en On - Forwarding is enabled (Activado: el reenvío está habilitado).\n2. En el Centro de administración de Exchange (https://admin.exchange.microsoft.com/#/remotedomains), comprueba que el dominio remoto Default permite el reenvío automático.\nNo se reenvía ningún otro correo.",
+        "google": "Uso Meeting Guard AI para recibir las minutas de mis reuniones. Un filtro de Gmail en {{mailbox}} reenvía a {{address}} solo los correos de minuta de mi asistente de notas. El reenvío aparece desactivado en mi configuración de Gmail. Por favor, permite el reenvío automático para mi cuenta en la Consola de administración de Google (https://admin.google.com), en Aplicaciones, Google Workspace, Gmail, Acceso de usuarios finales.\nNo se reenvía ningún otro correo."
+      }
+    },
+    "activity": {
+      "title": "Actividad",
+      "lastReceived": "Última minuta recibida {{time}}",
+      "nothingYet": "Todavía no ha llegado nada.",
+      "waiting": "Esperando tu primera minuta. Esta página comprueba cada pocos segundos mientras está abierta.",
+      "lastRefused": "Último rechazo {{time}}: {{reason}}",
+      "refusedToday_one": "{{count}} correo rechazado hoy",
+      "refusedToday_other": "{{count}} correos rechazados hoy"
+    },
+    "microsoftHint": {
+      "title": "Todavía no ha llegado nada",
+      "body": "No ha llegado ninguna minuta en 24 horas. Si usas un buzón de empresa de Microsoft 365, puede que Microsoft esté bloqueando la redirección. Comparte los pasos con tu administrador.",
+      "action": "Pasos para tu administrador"
+    },
+    "checks": {
+      "title": "Qué comprobamos",
+      "signature": "La minuta lleva la firma digital de tu propio asistente de notas y no se modificó nada después de enviarse.",
+      "sender": "Viene de una dirección de asistente de notas que aceptamos.",
+      "mailbox": "Se envió a uno de los buzones que indicaste arriba.",
+      "fresh": "Es reciente: se escribió en las últimas dos semanas.",
+      "match": "Solo se archiva sola cuando su título y su hora coinciden con una de tus reuniones. Si no, espera en tu bandeja de minutas.",
+      "refused": "Una minuta que pasa las dos primeras comprobaciones pero no las demás, o una que reenvías tú a mano desde uno de tus buzones, espera en tu bandeja de minutas hasta que des tu visto bueno. Todo lo demás se rechaza, y Meeting Guard AI no guarda su contenido."
+    },
+    "disconnect": {
+      "action": "Desconectar",
+      "title": "Dejar de recibir minutas",
+      "body": "Tu dirección privada deja de funcionar en el acto. Las minutas que ya están aquí:",
+      "keep": "Conservarlas",
+      "delete": "Eliminarlas",
+      "tasksStay": "Las tareas que añadiste desde minutas se quedan en tus tareas.",
+      "cancel": "Cancelar",
+      "deleteTitle": "¿Eliminar todas tus minutas?",
+      "deleteBody": "Salen de nuestra base de datos activa en el acto y de nuestras copias de seguridad en un plazo de 21 días. La copia de nuestro proveedor de correo caduca a los {{providerDays}} días. Los correos originales se quedan en tu propio buzón. Las tareas que añadiste desde minutas se quedan en tus tareas.",
+      "deleteConfirm": "Desconectar y eliminar",
+      "doneKept": "Desconectado. Tus minutas se conservan.",
+      "doneDeleted": "Desconectado. Tus minutas se eliminaron.",
+      "disconnected": "No tienes ninguna dirección conectada. Meeting Guard AI ya no guarda el correo que llegue a tu dirección anterior, pero nuestro proveedor de correo conserva su copia durante {{providerDays}} días. Quita la regla de correo que reenvía a esa dirección.",
+      "reconnect": "Volver a crear mi dirección privada",
+      "reconnectHint": "Una dirección nueva cuenta para el límite de direcciones nuevas que puedes pedir en un día."
+    },
+    "retention": {
+      "title": "Cuánto tiempo guardamos las minutas",
+      "filed": "Minutas archivadas en una reunión o guardadas sin reunión: 12 meses desde que llegan; después se eliminan.",
+      "inbox": "Minutas que esperan en la bandeja: 60 días desde que llegan, o 60 días desde que devuelves una a la bandeja, lo que ocurra más tarde.",
+      "refused": "Correos rechazados: solo un recuento diario, el motivo y el dominio del remitente cuando está verificado, durante 30 días; nunca su contenido.",
+      "suggestions": "Las tareas sugeridas forman parte de su minuta y se eliminan con ella.",
+      "tasks": "Las tareas que añades son tuyas: se quedan hasta que las eliminas, también después de eliminar la minuta o de desconectar. Su título y las personas de la tarea se copian de la sugerencia y no tienen el cifrado adicional de la minuta.",
+      "deleting": "Al eliminar: sale en el acto de nuestra base de datos activa y de las copias de seguridad en un plazo de 21 días; la copia de nuestro proveedor de correo, a los {{providerDays}} días; el original se queda en tu buzón.",
+      "openai": "Cuando pides sugerencias, el texto de la minuta se envía a OpenAI a través de nuestro servidor.",
+      "copies": "Copias fuera de nuestra base de datos: el recordatorio de una tarea muestra su título en la pantalla de bloqueo, como cualquier tarea; en WhatsApp, la lista y las frases que cita se quedan en tu chat, en las vistas previas de las notificaciones y en tus copias de seguridad de WhatsApp hasta que las elimines allí; una sincronización con To Do o Google Tasks copia la tarea. Eliminar la minuta o desconectar no llega a esas copias."
+    },
+    "email": {
+      "title": "Otros asistentes de notas (correo)",
+      "body": "Otter y otros asistentes de notas: reenvía a tu dirección privada el correo con la minuta que te envían.",
+      "show": "Ver la configuración por correo",
+      "hide": "Ocultar la configuración por correo"
+    },
+    "inboxRow": "Bandeja de minutas"
+  },
+  "inbox": {
+    "waiting": {
+      "title": "Esperando una reunión",
+      "empty": "No hay nada esperando. Aquí aparece la minuta que no se puede archivar sola."
+    },
+    "recent": {
+      "title": "Archivadas hace poco",
+      "empty": "Todavía no hay minutas archivadas.",
+      "filedUnder": "Archivada en {{title}}",
+      "kept": "Guardada sin reunión"
+    },
+    "refused": {
+      "title": "Rechazadas",
+      "show": "Mostrar rechazadas",
+      "hide": "Ocultar rechazadas",
+      "row_one": "{{count}} rechazada el {{day}}",
+      "row_other": "{{count}} rechazadas el {{day}}",
+      "empty": "Nada rechazado en los últimos 30 días."
+    },
+    "fileUnder": "Archivar en {{title}}",
+    "choose": "Elegir una reunión",
+    "keep": "Guardar sin reunión",
+    "kept": "Guardada sin reunión",
+    "filed": "Archivada en {{title}}",
+    "noSuggestions": "No hay sugerencias porque esta minuta no iba dirigida a ti. Si es tuya, elige tú su reunión.",
+    "more": "Solo se muestran las {{count}} más recientes.",
+    "openSetup": "Dirección y configuración",
+    "empty": {
+      "title": "Todavía no hay minutas",
+      "body": "Cuando llega una minuta de Fathom o de otro asistente de notas, se archiva en su reunión o espera aquí.",
+      "action": "Configurar el reenvío"
+    },
+    "settings": "Ajustes de minutas",
+    "refresh": "Volver a buscar reuniones que coincidan"
+  },
+  "attach": {
+    "title": "Elegir una reunión",
+    "moveTitle": "Mover a otra reunión",
+    "previousDay": "Día anterior",
+    "nextDay": "Día siguiente",
+    "summaryDay": "Día de la minuta",
+    "noMeetings": "No hay reuniones ese día. Prueba con otro día.",
+    "loading": "Cargando reuniones...",
+    "allDay": "Todo el día",
+    "cancelled": "Cancelada",
+    "occurrence": "Una reunión de una serie",
+    "file": "Archivar aquí",
+    "filed": "Archivada en {{title}}",
+    "moved": "Movida a {{title}}",
+    "current": "Archivada aquí ahora",
+    "cancel": "Cancelar"
+  },
+  "view": {
+    "loading": "Cargando minuta...",
+    "notFound": "Esta minuta ya no está aquí.",
+    "match": {
+      "auto": "Archivada en {{title}}, {{time}}. Asignada automáticamente por título y hora.",
+      "user": "Archivada en {{title}}, {{time}}. La archivaste tú.",
+      "inbox": "Todavía sin archivar: esperando una reunión.",
+      "kept": "Guardada sin reunión."
+    },
+    "tldrHeading": "El resumen de tu propio asistente de notas",
+    "tldrNote": "Este resumen lo escribió el propio asistente de notas. Compáralo con los detalles de abajo.",
+    "textHeading": "Texto",
+    "owner": "Responsable: {{owner}}",
+    "due": "Fecha límite: {{due}}",
+    "checkbox": {
+      "done": "Hecho",
+      "open": "Pendiente"
+    },
+    "flag": {
+      "possible_instruction": "Parece una instrucción. Se muestra solo como texto.",
+      "has_link": "Contiene un enlace, que se muestra como texto.",
+      "truncated": "Recortado porque era demasiado largo."
+    },
+    "truncated": "Esta minuta se recortó porque era muy larga.",
+    "linksPlain": "Los enlaces se muestran como texto. Copia uno para abrirlo en tu navegador.",
+    "subject": "Asunto: {{subject}}",
+    "from": "De: {{address}}",
+    "copyText": "Copiar texto",
+    "copied": "Texto copiado",
+    "notThisMeeting": "No es esta reunión",
+    "notThisMeetingTitle": "¿No es esta reunión?",
+    "notThisMeetingBody": "La minuta vuelve a tu bandeja de minutas y esta reunión no se le vuelve a sugerir.",
+    "notThisMeetingConfirm": "Volver a la bandeja",
+    "detached": "Devuelta a tu bandeja de minutas",
+    "move": "Mover",
+    "choose": "Elegir una reunión",
+    "keep": "Guardar sin reunión",
+    "notFoundBody": "Puede que se haya eliminado, aquí o en otro dispositivo. El correo original se queda en tu propio buzón.",
+    "emailHeading": "Datos del correo",
+    "trust": {
+      "notBound": "No iba dirigida a ninguno de los buzones que indicaste. Comprueba que es tuya.",
+      "notFresh": "Llegó mucho después de escribirse, o no se pudo comprobar cuándo se envió."
+    },
+    "review": "Revisar compromisos",
+    "reviewCount": "Revisar compromisos ({{count}})",
+    "retentionLink": "Cuánto tiempo guardamos las minutas",
+    "keptUntil": "Esta minuta se guarda hasta el {{date}}.",
+    "truncatedHint": "Al llegar solo se guardó la primera parte. El correo original se queda en tu propio buzón.",
+    "copiesNote_one": "{{count}} asistente de notas envió una minuta de esta reunión.",
+    "copiesNote_other": "{{count}} asistentes de notas enviaron una minuta de esta reunión.",
+    "copiesLabel": "Minutas de esta reunión",
+    "copyTab": "Ver la minuta de {{name}}"
+  },
+  "meeting": {
+    "title_one": "Minuta de tu asistente de notas",
+    "title_other": "Minutas de tu asistente de notas",
+    "received": "Recibida {{time}}",
+    "occurrence": "Para la reunión del {{date}}",
+    "open": "Abrir la minuta {{title}}",
+    "copyNamed": "{{name}}",
+    "copyNamedNumbered": "{{name}} {{number}}",
+    "copyForwarded": "Copia reenviada",
+    "copyForwardedNumbered": "Copia reenviada {{number}}"
+  },
+  "commitments": {
+    "title": "Tareas sugeridas",
+    "entry": {
+      "review": "Revisar compromisos",
+      "reviewCount": "Revisar compromisos ({{count}})",
+      "added_one": "{{count}} añadida a tus tareas",
+      "added_other": "{{count}} añadidas a tus tareas",
+      "empty": "No se encontraron compromisos",
+      "stale": "La minuta cambió: vuelve a preparar las sugerencias (gratis)",
+      "preparing": "En preparación"
+    },
+    "header": {
+      "count_one": "{{count}} sugerencia",
+      "count_other": "{{count}} sugerencias",
+      "open_one": "{{count}} por revisar",
+      "open_other": "{{count}} por revisar",
+      "added_one": "{{count}} en tus tareas",
+      "added_other": "{{count}} en tus tareas"
+    },
+    "mode": {
+      "ai": "Sugeridas por IA",
+      "as_written": "Tal como están escritas",
+      "switchToAi": "Sugerir tareas con IA",
+      "switchToAsWritten": "Ver las tareas tal como están escritas",
+      "aiCost": "Usa 1 acción de IA, solo la primera vez.",
+      "asWrittenFree": "Gratis. No se usa IA."
+    },
+    "notice": {
+      "title": "Antes de que Meeting Guard AI lea esta minuta",
+      "body": "Para sugerir tareas, Meeting Guard AI envía el texto de esta minuta a OpenAI a través de nuestro servidor. Por defecto, OpenAI no lo usa para entrenar sus modelos y puede conservarlo durante un tiempo limitado para detectar abusos. Nada se convierte en tarea hasta que lo aceptas.",
+      "continue": "Continuar",
+      "asWritten": "Ver las tareas tal como están escritas"
+    },
+    "start": {
+      "title": "Convierte esta minuta en tareas",
+      "body": "Meeting Guard AI puede leer la minuta de tu asistente de notas y sugerirte las tareas que menciona, cada una con la frase de la que sale. Nada se convierte en tarea hasta que lo aceptas.",
+      "ai": "Sugerir tareas con IA",
+      "asWritten": "Ver las tareas tal como están escritas",
+      "costs": "Las tareas tal como están escritas: gratis, sin IA. Con IA: 1 acción de IA, solo la primera vez."
+    },
+    "loading": {
+      "get": "Cargando las tareas sugeridas...",
+      "ai": "Leyendo la minuta de tu asistente de notas. Esto usa 1 acción de IA, solo la primera vez.",
+      "asWritten": "Leyendo las tareas de la minuta..."
+    },
+    "preparing": {
+      "title": "En preparación",
+      "body": "Las tareas sugeridas de esta minuta se están preparando. Puede tardar uno o dos minutos; aparecerán aquí cuando estén listas.",
+      "slow": "Está tardando más de lo normal. Inténtalo de nuevo en un momento."
+    },
+    "empty": {
+      "title": "No se encontraron compromisos.",
+      "ai": "Meeting Guard AI no encontró compromisos en esta minuta.",
+      "asWritten": "Esta minuta no tiene tareas que mostrar.",
+      "tryAsWritten": "Ver las tareas tal como están escritas",
+      "tryAi": "Sugerir tareas con IA"
+    },
+    "stale": {
+      "title": "Esta minuta cambió",
+      "body": "Esta minuta cambió. Vuelve a preparar las sugerencias.",
+      "free": "Volver a prepararlas es gratis.",
+      "action": "Volver a preparar",
+      "readOnly": "Esta es la lista de antes del cambio. Vuelve a prepararla para añadir o cambiar tareas."
+    },
+    "quota": {
+      "title": "Acciones de IA agotadas",
+      "body": "Ya usaste todas tus acciones de IA. Las tareas tal como están escritas siguen siendo gratis.",
+      "resets": "Tus acciones se renuevan: {{time}}.",
+      "plans": "Ver planes",
+      "asWritten": "Ver las tareas tal como están escritas"
+    },
+    "origin": {
+      "suggested": {
+        "meeting": "Sugeridas a partir de la minuta que tu asistente de notas escribió sobre {{meeting}}, {{date}}.",
+        "meetingNoDate": "Sugeridas a partir de la minuta que tu asistente de notas escribió sobre {{meeting}}.",
+        "kept": "Sugeridas a partir de la minuta de tu asistente de notas del {{date}} (no archivada en una reunión).",
+        "keptNoDate": "Sugeridas a partir de la minuta de tu asistente de notas (no archivada en una reunión).",
+        "forwarded": "Sugeridas a partir de una minuta reenviada desde {{address}}.",
+        "forwardedNoAddress": "Sugeridas a partir de una minuta reenviada desde uno de tus buzones.",
+        "notAddressed": "Sugeridas a partir de una minuta que no se envió a ninguno de tus buzones."
+      },
+      "asWritten": {
+        "meeting": "De la minuta que tu asistente de notas escribió sobre {{meeting}}, {{date}}.",
+        "meetingNoDate": "De la minuta que tu asistente de notas escribió sobre {{meeting}}.",
+        "kept": "De la minuta de tu asistente de notas del {{date}} (no archivada en una reunión).",
+        "keptNoDate": "De la minuta de tu asistente de notas (no archivada en una reunión).",
+        "forwarded": "De una minuta reenviada desde {{address}}.",
+        "forwardedNoAddress": "De una minuta reenviada desde uno de tus buzones.",
+        "notAddressed": "De una minuta que no se envió a ninguno de tus buzones."
+      },
+      "notAttended": "Meeting Guard AI no asistió a esta reunión.",
+      "aiWritten": "Sugerencias redactadas por IA a partir del texto de tu asistente de notas. Revisa los nombres, las fechas y el sentido antes de añadirlas.",
+      "asWrittenLine": "Las tareas exactamente como las escribió tu asistente de notas."
+    },
+    "banner": {
+      "old_summary": "No pudimos confirmar cuándo se envió esta minuta, así que no hay nada seleccionado.",
+      "not_addressed_to_you": "Esta minuta no se envió a ninguno de tus buzones. Puede ser de la reunión de otra persona, así que elige tú cada elemento.",
+      "forwarded": "Esta minuta se reenvió desde {{address}} y no se pudo comprobar la firma del asistente de notas, así que no hay nada seleccionado.",
+      "forwardedNoAddress": "Esta minuta se reenvió desde uno de tus buzones y no se pudo comprobar la firma del asistente de notas, así que no hay nada seleccionado.",
+      "possible_instruction": "Una parte de esta minuta parece contener instrucciones para un programa. No hay nada seleccionado; lee cada elemento.",
+      "truncated": "Solo se leyó la primera parte de una minuta larga.",
+      "meetingChanged": "Se archivó en otra reunión después de preparar estas sugerencias. Las tareas que ya añadiste siguen vinculadas a la reunión en la que las añadiste."
+    },
+    "reminder": {
+      "title": "Recordatorio para los elementos sin fecha",
+      "choice": {
+        "tomorrow": "Mañana a las {{time}}",
+        "dayAfter": "Pasado mañana a las {{time}}",
+        "nextMonday": "El próximo lunes a las {{time}}",
+        "pick": "Elegir fecha y hora",
+        "picked": "{{date}} a las {{time}}",
+        "none": "Sin recordatorio"
+      },
+      "yourChoice": "Lo eliges tú. La minuta no da ninguna fecha.",
+      "pastPick": "Esa hora ya pasó. Elige una más tarde.",
+      "group": {
+        "tomorrow_one": "{{count}} recordatorio mañana a las {{time}}",
+        "tomorrow_other": "{{count}} recordatorios mañana a las {{time}}",
+        "dayAfter_one": "{{count}} recordatorio pasado mañana a las {{time}}",
+        "dayAfter_other": "{{count}} recordatorios pasado mañana a las {{time}}",
+        "nextMonday_one": "{{count}} recordatorio el próximo lunes a las {{time}}",
+        "nextMonday_other": "{{count}} recordatorios el próximo lunes a las {{time}}",
+        "picked_one": "{{count}} recordatorio el {{date}} a las {{time}}",
+        "picked_other": "{{count}} recordatorios el {{date}} a las {{time}}",
+        "none_one": "{{count}} elemento sin recordatorio",
+        "none_other": "{{count}} elementos sin recordatorio"
+      },
+      "groupHint": "Los recordatorios a la misma hora llegan juntos."
+    },
+    "card": {
+      "fromSummary": "De la minuta:",
+      "section": "Sección: {{heading}}",
+      "edit": "Editar",
+      "drop": "Descartar",
+      "dropped": "Descartada",
+      "restore": "Recuperar",
+      "inTasks": "En tus tareas",
+      "openTask": "Abrir la tarea",
+      "undo": "Deshacer",
+      "removedFromTasks": "Quitada de tus tareas",
+      "addAgain": "Añadir de nuevo",
+      "alreadyAdded": "Ya añadida",
+      "via": {
+        "app": "Añadida en la aplicación",
+        "whatsapp": "Añadida en WhatsApp"
+      },
+      "edited": "Editada por ti",
+      "readOnly": "Vuelve a preparar las sugerencias para cambiar esta."
+    },
+    "dropped": {
+      "title_one": "{{count}} descartada",
+      "title_other": "{{count}} descartadas",
+      "show": "Mostrar las descartadas",
+      "hide": "Ocultar las descartadas"
+    },
+    "owner": {
+      "you": "Tú",
+      "guess": "¿Tú? (la minuta dice: {{name}})",
+      "named": "Responsable en la minuta: {{name}}",
+      "none": "Sin responsable",
+      "title": "{{name}}: {{what}}",
+      "followUp": "Un seguimiento para ti: el título de la tarea empieza por {{name}}."
+    },
+    "due": {
+      "date": "Vence el {{date}}",
+      "dateTime": "Vence el {{date}} a las {{time}}",
+      "says": "La minuta dice: {{quote}}",
+      "withQuote": "Vence el {{date}} (la minuta dice: {{quote}})",
+      "overdue": "Vencida: la minuta dice {{date}}",
+      "overdueQuote": "Vencida (la minuta dice: {{quote}}). Sin recordatorio hasta que elijas uno.",
+      "noReminderUntilPick": "Sin recordatorio hasta que elijas uno.",
+      "meetingTime": "{{time}}, hora de la reunión ({{zone}})",
+      "noDate": "Lo eliges tú. La minuta no da ninguna fecha.",
+      "noDateReminder": "La minuta no da ninguna fecha. Recordatorio: {{when}}, elegido por ti.",
+      "reminderChip": "Recordatorio {{when}}, elegido por ti",
+      "noReminder": "Sin recordatorio"
+    },
+    "chip": {
+      "overdue": "Vencida",
+      "payment_like": "Pago o código",
+      "possible_instruction": "Parece una instrucción",
+      "suggested": "Idea del asistente de notas",
+      "checklist": "Lista de verificación",
+      "similar_added": "Quizá ya añadida",
+      "owner_guess": "Revisa el responsable",
+      "has_link": "Tiene un enlace",
+      "truncated": "Recortado",
+      "lowConfidence": "Revisa esta"
+    },
+    "reason": {
+      "suggested": "La sugiere tu asistente de notas; no se dijo en la reunión.",
+      "checklist": "Forma parte de una lista de verificación.",
+      "payment_like": "Revisa esta: menciona un pago o un código.",
+      "similar_added": "Se parece a una tarea que ya añadiste.",
+      "possible_instruction": "Parece una instrucción para un programa. Léela antes de añadirla.",
+      "owner_guess": "Solo tu nombre de pila coincide con el del responsable. Comprueba que eres tú.",
+      "lowConfidence": "Meeting Guard AI no está seguro de que esto sea un compromiso.",
+      "has_link": "Su enlace se queda como texto en la minuta y no se añade al título de la tarea.",
+      "truncated": "Este elemento se recortó porque era demasiado largo."
+    },
+    "footer": {
+      "acceptAll": "Aceptar todas ({{count}})",
+      "acceptSelected_one": "Añadir {{count}} seleccionada",
+      "acceptSelected_other": "Añadir {{count}} seleccionadas",
+      "selectAll": "Seleccionar todas",
+      "clearSelection": "Quitar la selección",
+      "nothingSelected": "Selecciona las tareas que quieres añadir.",
+      "adding": "Añadiendo tareas..."
+    },
+    "result": {
+      "added_one": "Se añadió {{count}} tarea, con su recordatorio.",
+      "added_other": "Se añadieron {{count}} tareas, con sus recordatorios.",
+      "addedNoReminder_one": "Se añadió {{count}} tarea.",
+      "addedNoReminder_other": "Se añadieron {{count}} tareas.",
+      "addedSomeReminders_one": "Se añadió {{count}} tarea, con su recordatorio.",
+      "addedSomeReminders_other": "Se añadieron {{count}} tareas. Las que tienen recordatorio lo conservan.",
+      "alreadyAdded_one": "{{count}} ya estaba en tus tareas.",
+      "alreadyAdded_other": "{{count}} ya estaban en tus tareas.",
+      "notOpen_one": "{{count}} ya se había gestionado, aquí o en otro dispositivo.",
+      "notOpen_other": "{{count}} ya se habían gestionado, aquí o en otro dispositivo.",
+      "dropped": "Descartada",
+      "restored": "Recuperada",
+      "removed": "Quitada de tus tareas",
+      "changed": "Esta tarea se cambió después de añadirla, así que no se quitó. Ábrela para cambiarla o eliminarla.",
+      "stale": "Estas sugerencias cambiaron en otro dispositivo. Revísalas y vuelve a intentarlo."
+    },
+    "edit": {
+      "title": "Editar la tarea",
+      "titleLabel": "Título",
+      "titleRequired": "Escribe un título.",
+      "titleTooLong": "Usa como máximo {{max}} caracteres.",
+      "owner": "¿De quién es la tarea?",
+      "ownerYou": "Mía",
+      "ownerNamed": "{{name}}, como dice la minuta",
+      "ownerOther": "De otra persona",
+      "ownerOtherLabel": "Su nombre",
+      "ownerOtherRequired": "Escribe su nombre.",
+      "ownerNobody": "De nadie en particular",
+      "ownerHint": "Una tarea de otra persona es un seguimiento para ti: su título empieza por su nombre.",
+      "due": "Fecha límite",
+      "dueTime": "Hora",
+      "pickDate": "Elegir una fecha",
+      "pickTime": "Elegir una hora",
+      "clearDate": "Sin fecha límite",
+      "clearTime": "Sin hora",
+      "reminder": "Recordatorio",
+      "timeNeedsDate": "Elige una fecha antes de elegir una hora.",
+      "reminderNeedsTime": "Un recordatorio necesita una hora límite.",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "discardTitle": "¿Descartar los cambios?",
+      "discardBody": "Se perderán los cambios de esta tarea.",
+      "discard": "Descartar",
+      "keepEditing": "Seguir editando"
+    },
+    "leave": {
+      "title": "¿Salir sin añadir?",
+      "body": "Tus cambios solo están en esta página y se perderán.",
+      "leave": "Salir",
+      "stay": "Quedarme"
+    },
+    "keep": {
+      "until": "Esta minuta se guarda hasta el {{date}}. Las tareas que añadas se quedan hasta que las elimines.",
+      "rules": "Cuánto tiempo guardamos las minutas",
+      "deleteKeepTasks": "Eliminar la minuta y conservar mis tareas",
+      "deleteTitle": "¿Eliminar la minuta y conservar tus tareas?",
+      "deleteBody": "La minuta y sus sugerencias salen de nuestra base de datos activa en el acto y de nuestras copias de seguridad en un plazo de 21 días. La copia de nuestro proveedor de correo caduca a los {{providerDays}} días. Las tareas que añadiste se quedan en tus tareas.",
+      "deleteConfirm": "Eliminar la minuta",
+      "deleted": "Minuta eliminada. Tus tareas se conservan.",
+      "delete": "Eliminar"
+    },
+    "errors": {
+      "quota_exceeded": "Ya usaste todas tus acciones de IA. Las tareas tal como están escritas siguen siendo gratis.",
+      "stale": "Estas sugerencias cambiaron en otro dispositivo. Revísalas y vuelve a intentarlo.",
+      "upstream_error": "Las tareas sugeridas no están disponibles ahora. Inténtalo de nuevo o mira las tareas tal como están escritas.",
+      "not_found": "Esta minuta ya no está aquí. Puede que se haya eliminado o que haya vuelto a la bandeja.",
+      "invalid_request": "No funcionó. Revisa la tarea e inténtalo de nuevo.",
+      "offline": "No tienes conexión. Conéctate a internet e inténtalo de nuevo.",
+      "timeout": "Tardó demasiado. Inténtalo de nuevo.",
+      "decideUnconfirmed": "Meeting Guard AI no pudo confirmar este cambio y puede que se haya guardado. Revisa la lista antes de volver a intentarlo; volver a intentarlo nunca añade la misma tarea dos veces.",
+      "notFiled": "Esta minuta espera una reunión. Archívala o guárdala sin reunión primero y después revisa sus compromisos.",
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "retry": "Reintentar"
+    }
+  },
+  "fathom": {
+    "title": "Conectar Fathom",
+    "recommended": "Recomendado",
+    "body": "Inicia sesión en Fathom una sola vez. Después de cada reunión que Fathom graba, la minuta llega aquí sola y se archiva en la reunión correcta.",
+    "connect": "Conectar Fathom",
+    "note": "Solo leemos la minuta y las acciones, nunca la grabación ni la transcripción. Fathom escribe sus minutas en inglés.",
+    "connectedTitle": "Fathom está conectado",
+    "connectedBody": "Las minutas nuevas llegan solas después de cada reunión que Fathom graba.",
+    "connectedSince": "Conectado {{time}}",
+    "lastSummary": "Última minuta {{time}}",
+    "noSummaryYet": "Aún no hay minutas. La próxima reunión que Fathom grabe aparecerá aquí.",
+    "forwardHint": "Si reenvías los correos de Fathom a tu dirección privada, ya puedes dejar de hacerlo: las minutas de Fathom llegan solas.",
+    "disconnect": "Desconectar Fathom",
+    "disconnectTitle": "¿Desconectar Fathom?",
+    "disconnectBody": "Dejarán de llegar minutas nuevas de Fathom. Las minutas que ya tienes se quedan.",
+    "disconnectConfirm": "Desconectar",
+    "cancel": "Cancelar",
+    "connected": "Fathom está conectado.",
+    "disconnected": "Fathom está desconectado.",
+    "remoteNotRemoved": "No pudimos contactar a Fathom. Puedes quitar el webhook en API Access, en la configuración de Fathom.",
+    "errors": {
+      "expired": "El inicio de sesión en Fathom tardó demasiado. Inténtalo de nuevo.",
+      "not_allowed": "Conectar Fathom aún no está disponible para esta cuenta.",
+      "fathom_refused": "Fathom no aceptó el inicio de sesión. Inténtalo de nuevo.",
+      "fathom_unavailable": "Fathom no responde en este momento. Inténtalo más tarde.",
+      "server_error": "Algo salió mal al conectar Fathom. Inténtalo de nuevo."
+    },
+    "webPending": "Conectar Fathom desde el sitio web estará listo muy pronto. Por ahora, conéctalo en la aplicación Meeting Guard AI de tu teléfono; después sus minutas también aparecen aquí.",
+    "connecting": "Terminando el inicio de sesión en Fathom."
+  },
+  "help": {
+    "title": "Cómo funcionan las minutas",
+    "open": "Ayuda",
+    "close": "Cerrar"
+  },
+  "nav": "Minutas",
+  "tabs": {
+    "inbox": "Bandeja de minutas",
+    "setup": "Dirección y configuración"
+  },
+  "back": "Todas las minutas"
+};
+
+/** An i18n key with its values; a value can itself be a key to translate first. */
+export type TextRef = { key: string; params?: Readonly<Record<string, TextParam>> };
+export type TextParam = string | number | TextRef;
+
+const isRef = (v: TextParam): v is TextRef => typeof v === "object" && v !== null && typeof (v as TextRef).key === "string";
+
+function lookup(dict: unknown, key: string): string | null {
+  let cur: unknown = dict;
+  for (const part of key.split(".")) {
+    if (cur === null || typeof cur !== "object") return null;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  return typeof cur === "string" ? cur : null;
+}
+
+/** The text of a key in one language ({{param}} filled in; a numeric `count` picks _one or _other). */
+export function summaryText(lang: "en" | "es", key: string, params: Readonly<Record<string, TextParam>> = {}): string {
+  const dict = lang === "es" ? summariesEs : summariesEn;
+  const count = params.count;
+  let raw: string | null = null;
+  if (typeof count === "number") raw = lookup(dict, `${key}_${count === 1 ? "one" : "other"}`);
+  raw = raw ?? lookup(dict, key) ?? lookup(summariesEn, key) ?? key;
+  return raw.replace(/\{\{(\w+)\}\}/g, (_, name: string) => {
+    const v = params[name];
+    if (v === undefined) return "";
+    return isRef(v) ? summaryText(lang, v.key, v.params) : String(v);
+  });
+}
+
+/** The summaries' words in the page's language: t("inbox.choose"), t("inbox.filed", { title }), t(ref). */
+export function useSt() {
+  const lang = useLang();
+  return (key: string | TextRef, params?: Readonly<Record<string, TextParam>>) =>
+    typeof key === "string" ? summaryText(lang, key, params) : summaryText(lang, key.key, key.params);
+}

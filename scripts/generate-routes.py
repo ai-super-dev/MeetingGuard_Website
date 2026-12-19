@@ -37,6 +37,7 @@ AGENDA = [
     ("tasks", "TasksPage", "tasks"),
     ("notes", "NotesPage", "notes"),
     ("insights", "InsightsPage", "insights"),
+    ("summaries", "SummariesPage", "summaries"),
     ("today", "TodayPage", "today"),
     ("assistant", "AssistantPage", "assistant"),
     ("account", "AccountPage", "account"),

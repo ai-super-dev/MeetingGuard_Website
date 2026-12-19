@@ -4,7 +4,7 @@ import { agendaEn, agendaEs } from "@/lib/agenda/i18n";
 import type { Lang } from "@/lib/routes";
 import { siteConfig } from "@/lib/site";
 
-export type AgendaPageKey = "dashboard" | "agenda" | "calendar" | "tasks" | "notes" | "insights" | "today" | "account" | "signIn" | "invite" | "assistant";
+export type AgendaPageKey = "dashboard" | "agenda" | "calendar" | "tasks" | "notes" | "insights" | "summaries" | "today" | "account" | "signIn" | "invite" | "assistant";
 
 /** Defaults for every agenda page: private, so never indexed. */
 export function agendaBaseMetadata(lang: Lang): Metadata {

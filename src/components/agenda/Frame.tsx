@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bot, CalendarClock, CalendarDays, ChartColumn, CircleAlert, CircleUser, Ellipsis, House, Info, LayoutDashboard, ListChecks, NotebookPen, Sunrise, WifiOff, X } from "lucide-react";
+import { Bot, CalendarClock, CalendarDays, ChartColumn, CircleAlert, CircleUser, Ellipsis, FileText, House, Info, LayoutDashboard, ListChecks, NotebookPen, Sunrise, WifiOff, X } from "lucide-react";
 import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AppMark, Logo } from "@/components/ui/Logo";
@@ -12,6 +12,7 @@ import { useA } from "@/lib/agenda/i18n";
 import { LIVE, MATTERS_ENABLED } from "@/lib/agenda/config";
 import { effectivePlan } from "@/lib/agenda/plans";
 import { reportUsage, useAgenda } from "@/lib/agenda/store";
+import { bindSummariesUser, loadSummaryStatus, summariesAvailable, useSummaries } from "@/lib/agenda/summaries";
 import { useHref } from "@/lib/language";
 import { splitPath } from "@/lib/routes";
 import { InstallAppButton, UpdateBanner } from "./DesktopApp";
@@ -27,6 +28,7 @@ const ALL_NAV = [
   { key: "tasks", path: "/app/tasks", Icon: ListChecks, tab: true },
   { key: "notes", path: "/app/notes", Icon: NotebookPen, tab: false },
   { key: "insights", path: "/app/insights", Icon: ChartColumn, tab: false },
+  { key: "summaries", path: "/app/summaries", Icon: FileText, tab: false },
   { key: "assistant", path: "/app/assistant", Icon: Bot, tab: true },
   { key: "account", path: "/app/account", Icon: CircleUser, tab: false },
 ] as const;
@@ -35,7 +37,7 @@ const ALL_NAV = [
 const NAV = ALL_NAV.filter((n) => n.key !== "assistant" || (MATTERS_ENABLED && LIVE));
 /** The phone's tab bar: the everyday screens, then More for the rest. */
 const TABS = NAV.filter((n) => n.tab);
-const MORE = NAV.filter((n) => !n.tab);
+type NavItem = (typeof NAV)[number];
 
 const BANNER_KEY = "mg-agenda-banner-closed";
 
@@ -128,6 +130,17 @@ export function AgendaFrame({ title, children, actions }: { title: string; child
     if (uid) reportUsage();
   }, [uid]);
 
+  // meeting summaries (W2): the menu shows them only for an account that has them. A layout
+  // effect, so the account is set before any page's own effects ask for summaries
+  const summaries = useSummaries();
+  useLayoutEffect(() => {
+    if (!s.ready) return;
+    bindSummariesUser(uid ?? null);
+    if (uid) loadSummaryStatus().catch(() => {});
+  }, [s.ready, uid]);
+  const nav = NAV.filter((n) => n.key !== "summaries" || summariesAvailable(summaries.status) || path === n.path);
+  const waiting = summariesAvailable(summaries.status) ? (summaries.status?.inboxCount ?? 0) : 0;
+
   if (!s.ready || !s.user) return <Spinner label={a.loading} />;
 
   const plan = a.account.plans[effectivePlan(s.entitlement, now)];
@@ -141,7 +154,7 @@ export function AgendaFrame({ title, children, actions }: { title: string; child
         </Link>
         <nav aria-label={a.nav.main} className="mt-8">
           <ul className="space-y-1">
-            {NAV.map(({ key, path: to, Icon }) => {
+            {nav.map(({ key, path: to, Icon }) => {
               const active = path === to;
               return (
                 <li key={key}>
@@ -153,7 +166,8 @@ export function AgendaFrame({ title, children, actions }: { title: string; child
                     }`}
                   >
                     <Icon className="h-[18px] w-[18px]" aria-hidden />
-                    {a.nav[key]}
+                    <span className="flex-1">{a.nav[key]}</span>
+                    {key === "summaries" && waiting > 0 && <NavCount count={waiting} />}
                   </Link>
                 </li>
               );
@@ -236,7 +250,7 @@ export function AgendaFrame({ title, children, actions }: { title: string; child
             );
           })}
           <li className="min-w-0">
-            <MoreTab path={path} small={TABS.length + 1 > 5} />
+            <MoreTab path={path} small={TABS.length + 1 > 5} more={nav.filter((n) => !n.tab)} waiting={waiting} />
           </li>
         </ul>
       </nav>
@@ -245,12 +259,20 @@ export function AgendaFrame({ title, children, actions }: { title: string; child
 }
 
 /** The last tab on a phone: a small menu with the screens that have no tab of their own. */
-function MoreTab({ path, small }: { path: string; small: boolean }) {
+function NavCount({ count }: { count: number }) {
+  return (
+    <span data-summaries-waiting className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.7rem] leading-5 font-semibold text-[#fff] tabular-nums">
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+function MoreTab({ path, small, more, waiting }: { path: string; small: boolean; more: NavItem[]; waiting: number }) {
   const a = useA();
   const href = useHref();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const active = MORE.some((n) => n.path === path);
+  const active = more.some((n) => n.path === path);
   // a click outside or Esc closes it
   useEffect(() => {
     if (!open) return;
@@ -275,12 +297,15 @@ function MoreTab({ path, small }: { path: string; small: boolean }) {
         onClick={() => setOpen((v) => !v)}
         className={`flex h-16 w-full min-w-0 flex-col items-center justify-center gap-1 px-0.5 ${small ? "text-[0.66rem] tracking-[-0.01em] max-[359px]:text-[0.6rem]" : "text-[0.72rem]"} ${active || open ? "text-white" : "text-white/50"}`}
       >
-        <Ellipsis className="h-5 w-5 shrink-0" aria-hidden />
+        <span className="relative">
+          <Ellipsis className="h-5 w-5 shrink-0" aria-hidden />
+          {waiting > 0 && <span aria-hidden className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-accent" />}
+        </span>
         <span className="block max-w-full truncate">{a.nav.more}</span>
       </button>
       {open && (
         <ul role="menu" className="absolute right-2 bottom-[68px] w-52 overflow-hidden rounded-xl border border-white/10 bg-panel py-1 shadow-[0_18px_50px_rgba(0,0,0,0.5)]">
-          {MORE.map(({ key, path: to, Icon }) => (
+          {more.map(({ key, path: to, Icon }) => (
             <li key={key} role="none">
               <Link
                 role="menuitem"
@@ -290,7 +315,8 @@ function MoreTab({ path, small }: { path: string; small: boolean }) {
                 className={`flex h-11 items-center gap-3 px-4 text-[0.9rem] ${path === to ? "bg-white/[0.08] font-medium text-white" : "text-white/80 hover:bg-white/[0.05]"}`}
               >
                 <Icon className="h-[18px] w-[18px]" aria-hidden />
-                {a.nav[key]}
+                <span className="flex-1">{a.nav[key]}</span>
+                {key === "summaries" && waiting > 0 && <NavCount count={waiting} />}
               </Link>
             </li>
           ))}

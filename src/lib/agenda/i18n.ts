@@ -22,10 +22,11 @@ export const agendaEn = {
     assistant: "Assistant",
     notes: "Notes",
     insights: "Insights",
+    summaries: "Meeting summaries",
     today: "Your day",
     description: "Your Meeting Guard AI agenda on the web: the same account, meetings and tasks as the app.",
   },
-  nav: { main: "Agenda menu", dashboard: "Dashboard", agenda: "Meetings", calendar: "Calendar", tasks: "Tasks", notes: "Notes", insights: "Insights", today: "Your day", assistant: "Assistant", account: "Profile", more: "More", site: "Back to website" },
+  nav: { main: "Agenda menu", dashboard: "Dashboard", agenda: "Meetings", calendar: "Calendar", tasks: "Tasks", notes: "Notes", insights: "Insights", summaries: "Summaries", today: "Your day", assistant: "Assistant", account: "Profile", more: "More", site: "Back to website" },
 
   dashboard: {
     greeting: { morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening" },
@@ -768,10 +769,11 @@ export const agendaEs: AgendaDict = {
     assistant: "Asistente",
     notes: "Notas",
     insights: "Resumen",
+    summaries: "Minutas de reuniones",
     today: "Tu día",
     description: "Tu agenda de Meeting Guard AI en la web: la misma cuenta, reuniones y tareas que en la app.",
   },
-  nav: { main: "Menú de la agenda", dashboard: "Panel", agenda: "Reuniones", calendar: "Calendario", tasks: "Tareas", notes: "Notas", insights: "Resumen", today: "Tu día", assistant: "Asistente", account: "Perfil", more: "Más", site: "Volver al sitio web" },
+  nav: { main: "Menú de la agenda", dashboard: "Panel", agenda: "Reuniones", calendar: "Calendario", tasks: "Tareas", notes: "Notas", insights: "Resumen", summaries: "Minutas", today: "Tu día", assistant: "Asistente", account: "Perfil", more: "Más", site: "Volver al sitio web" },
 
   dashboard: {
     greeting: { morning: "Buenos días", afternoon: "Buenas tardes", evening: "Buenas noches" },

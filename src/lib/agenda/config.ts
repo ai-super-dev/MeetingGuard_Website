@@ -37,6 +37,15 @@ export const MSAL_TENANT = process.env.NEXT_PUBLIC_MSAL_TENANT || "common";
 export const MATTERS_ENABLED = process.env.NEXT_PUBLIC_MATTERS_ENABLED === "1";
 
 /**
+ * Connect Fathom from the website (W2): the Connect button. The server sends
+ * the sign-in back to the summaries page of the site it started from
+ * (meetingguard.ai or staging.meetingguard.ai, #fathom=...). "0" hides it again:
+ * the website then says to connect Fathom in the app (status, sync and
+ * Disconnect still work).
+ */
+export const FATHOM_WEB_CONNECT = process.env.NEXT_PUBLIC_FATHOM_WEB_CONNECT !== "0";
+
+/**
  * App Check (A7, switched on by the server in A9): the reCAPTCHA Enterprise site
  * key of the web app, from Firebase console > App Check > Apps. With it, every
  * call to the app's functions and every Firestore read carries an App Check

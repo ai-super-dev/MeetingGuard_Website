@@ -36,6 +36,7 @@ import { useLang } from "@/lib/language";
 import { hostOf, type Selection } from "./Calendar";
 import { SOURCE_COLOR } from "./look";
 import { GuestReplies, LiveActions, MeetingNotes } from "./MeetingExtras";
+import { MeetingSummaries } from "./summaries/MeetingSummaries";
 import { remindersStopped, stopReminders } from "./MeetingAlerts";
 import { ChoiceChips, FloatField, FormSection, Helper, ListGroup, PickerRow, RadioRow, Subheading, Switch, ToggleChip } from "./form";
 import { SyncGlyph } from "./SyncMark";
@@ -454,6 +455,7 @@ export function MeetingDetails({
 
       <GuestReplies m={m} />
       <MeetingNotes meetingId={m.id} />
+      <MeetingSummaries meetingId={m.id} occurrenceKey={sel.key} />
 
       <PhoneLine meeting={m} now={now} zone={zone} />
     </Dialog>
