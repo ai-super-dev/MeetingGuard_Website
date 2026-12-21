@@ -151,7 +151,9 @@ function FathomCard({ status }: { status: SummaryStatus }) {
     if (!startedOn) return { ret: null, moveTo: null };
     return { ret: parsed, moveTo: fathomReturnPage(startedOn, window.location.pathname) };
   });
-  const [completing, setCompleting] = useState(ret?.result === "pending" || !!moveTo);
+  // an expired answer may come from a second arrival of an answer that already connected: read the status first
+  const recheck = ret?.result === "error" && ret.reason === "expired";
+  const [completing, setCompleting] = useState(ret?.result === "pending" || !!moveTo || recheck);
 
   const handled = useRef(false);
   useEffect(() => {
@@ -181,8 +183,13 @@ function FathomCard({ status }: { status: SummaryStatus }) {
     } else if (ret.result === "connected") {
       toast(t("fathom.connected"));
       loadFathomStatus().catch(() => {});
+    } else if (recheck) {
+      loadFathomStatus()
+        .then((s) => (s.connected ? toast(t("fathom.connected")) : toast(reason("expired"), { tone: "error" })))
+        .catch(() => toast(reason("expired"), { tone: "error" }))
+        .finally(() => setCompleting(false));
     } else if (ret.result === "error") toast(reason(ret.reason), { tone: "error" });
-  }, [ret, moveTo, t, toast]);
+  }, [ret, moveTo, recheck, t, toast]);
 
   // a connected Fathom: ask it for recent recordings (best effort, at most once a minute)
   const connected = !!fathom?.connected;
