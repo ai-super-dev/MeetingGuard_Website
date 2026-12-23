@@ -239,6 +239,10 @@ export function useAgenda(): AgendaState {
   return useSyncExternalStore(subscribe, read, () => SERVER);
 }
 
+/** The same, outside React (the AI chat follows the signed-in user and the records with it). */
+export const subscribeAgenda = subscribe;
+export const readAgenda = read;
+
 /** The zone the agenda is shown in. */
 export const displayZone = (s: Pick<AgendaState, "zone">) => s.zone || deviceZone();
 
@@ -830,8 +834,14 @@ function afterZoomSave(saved: Meeting, patch?: MeetingPatch) {
 
 /* ---------- Meetings ---------- */
 
-export async function createMeeting(input: MeetingInput, lang: Lang) {
-  const meeting = buildMeeting(input, { id: newId("meetings"), userId: requireUid(), now: stamp(), timezone: deviceZone(), language: lang });
+/**
+ * `id` (the AI chat's fixed id, the same on every device) creates the meeting
+ * only once: when it already exists, that meeting is returned as it is.
+ */
+export async function createMeeting(input: MeetingInput, lang: Lang, opts: { id?: string } = {}) {
+  const existing = opts.id ? allMeetings.find((m) => m.id === opts.id) : undefined;
+  if (existing) return existing;
+  const meeting = buildMeeting(input, { id: opts.id ?? newId("meetings"), userId: requireUid(), now: stamp(), timezone: deviceZone(), language: lang });
   await save({ meetings: [meeting], creates: [meeting.id] });
   afterZoomSave(meeting);
   return meeting;
@@ -843,6 +853,7 @@ export async function updateMeeting(id: string, patch: MeetingPatch, linkedTasks
   const next = reconcileSeries(current, applyMeetingPatch(current, patch, stamp(current.updatedAt)), patch);
   await save({ meetings: [next], tasks: linkedTasks });
   afterZoomSave(next, patch);
+  return next;
 }
 
 /** Deletes a meeting or a whole series. Linked tasks stay, as in the app. */
@@ -1006,7 +1017,7 @@ export async function editFollowing(id: string, key: string, patch: MeetingPatch
   const current = requireMeeting(id);
   const split = splitRecurrenceAt(current, key);
   if (!split) throw new Error("Not a date of this series");
-  if (split === "series_edit") return updateMeeting(id, patch, linkedTasks);
+  if (split === "series_edit") return { master: await updateMeeting(id, patch, linkedTasks), created: null };
   const master = applyMeetingPatch(current, { recurrence: split.masterRule, recurrenceOverrides: split.masterOverrides }, stamp(current.updatedAt));
   const serverZoomLink = current.conference?.provider === "zoom" && !!current.external.zoomMeetingId;
   const now = stamp();
@@ -1037,21 +1048,30 @@ export async function editFollowing(id: string, key: string, patch: MeetingPatch
   const tail = Object.keys(patch).length ? reconcileSeries(built, applyMeetingPatch(built, patch, now), patch) : built;
   await save({ meetings: [master, tail], creates: [tail.id], tasks: linkedTasks });
   afterZoomSave(tail);
+  return { master, created: tail };
 }
 
-/** Removes this date and every later one. From the first date, it is the whole series. */
+/** Removes this date and every later one. From the first date, it is the whole series (then false: nothing is left). */
 export async function deleteFollowing(id: string, key: string) {
   const current = requireMeeting(id);
   const split = splitRecurrenceAt(current, key);
   if (!split) throw new Error("Not a date of this series");
-  if (split === "series_edit") return removeMeeting(id);
+  if (split === "series_edit") {
+    await removeMeeting(id);
+    return false;
+  }
   await save({ meetings: [applyMeetingPatch(current, { recurrence: split.masterRule, recurrenceOverrides: split.masterOverrides }, stamp(current.updatedAt))] });
+  return true;
 }
 
 /* ---------- Tasks ---------- */
 
-export async function createTask(input: TaskInput) {
-  const task = buildTask(input, { id: newId("tasks"), userId: requireUid(), now: stamp(), timezone: deviceZone() });
+/** `id` and `source` come from the AI chat (its fixed id creates the task only once). */
+export async function createTask(input: TaskInput, opts: { id?: string; source?: string } = {}) {
+  const existing = opts.id ? state.tasks.find((t) => t.id === opts.id) : undefined;
+  if (existing) return existing;
+  const built = buildTask(input, { id: opts.id ?? newId("tasks"), userId: requireUid(), now: stamp(), timezone: deviceZone() });
+  const task = opts.source ? { ...built, source: opts.source } : built;
   await save({ tasks: [task], creates: [task.id] });
   return task;
 }
@@ -1064,7 +1084,9 @@ function requireTask(id: string) {
 
 export async function updateTask(id: string, patch: TaskPatch) {
   const current = requireTask(id);
-  await save({ tasks: [applyTaskPatch(current, patch, stamp(current.updatedAt))] });
+  const next = applyTaskPatch(current, patch, stamp(current.updatedAt));
+  await save({ tasks: [next] });
+  return next;
 }
 
 /**
@@ -1107,9 +1129,12 @@ function setNotes(notes: Note[]) {
   if (!LIVE) persistDemo();
 }
 
-export async function createNote(input: NoteInput) {
+/** `id` comes from the AI chat (its fixed id creates the note only once). */
+export async function createNote(input: NoteInput, opts: { id?: string } = {}) {
   const uid = requireUid();
-  const note = buildNote(input, { id: newId("notes"), userId: uid, now: stamp() });
+  const existing = opts.id ? state.notes.find((n) => n.id === opts.id) : undefined;
+  if (existing) return existing;
+  const note = buildNote(input, { id: opts.id ?? newId("notes"), userId: uid, now: stamp() });
   if (LIVE) {
     const r = await loadRemote();
     await r.commit([{ path: `users/${uid}/notes/${note.id}`, mode: "create", data: noteToDoc(note), updatedAt: note.updatedAt }]);

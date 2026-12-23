@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { AlarmClock, Bell, BellOff, Bot, CalendarDays, CalendarX, ChevronDown, ChevronUp, Clock, ExternalLink, FileText, Globe, Lightbulb, MapPin, Navigation, Paperclip, Repeat, StickyNote, Timer, UserPlus, Users, Video, X } from "lucide-react";
+import { LIVE } from "@/lib/agenda/config";
 import { useA } from "@/lib/agenda/i18n";
 import { isAlertEligible, leaveReminderMinutes } from "@/lib/agenda/alerts";
 import { cardInfo, formHint, linkLabel, showPasscode, zoomNotConfigured } from "@/lib/agenda/conference";
@@ -36,6 +37,7 @@ import { useLang } from "@/lib/language";
 import { hostOf, type Selection } from "./Calendar";
 import { SOURCE_COLOR } from "./look";
 import { GuestReplies, LiveActions, MeetingNotes } from "./MeetingExtras";
+import { NewWithAi } from "./chat/NewWithAi";
 import { MeetingSummaries } from "./summaries/MeetingSummaries";
 import { remindersStopped, stopReminders } from "./MeetingAlerts";
 import { ChoiceChips, FloatField, FormSection, Helper, ListGroup, PickerRow, RadioRow, Subheading, Switch, ToggleChip } from "./form";
@@ -652,6 +654,7 @@ export function MeetingEditor({ mode, onClose }: { mode: EditorMode; onClose: ()
       title={existing ? a.editor.editTitle : a.editor.newTitle}
       onClose={onClose}
       size="lg"
+      headerExtra={!existing && LIVE ? <NewWithAi onLeave={onClose} /> : undefined}
       footer={
         <Button variant="primary" type="submit" form={formId} busy={busy} disabled={linked.length > 0 && moveLinked === null} className="w-full">
           {existing ? a.form.saveChanges : a.form.create}

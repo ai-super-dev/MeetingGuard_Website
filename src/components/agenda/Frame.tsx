@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bot, CalendarClock, CalendarDays, ChartColumn, CircleAlert, CircleUser, Ellipsis, FileText, House, Info, LayoutDashboard, ListChecks, NotebookPen, Sunrise, WifiOff, X } from "lucide-react";
+import { Bot, CalendarClock, CalendarDays, ChartColumn, CircleAlert, CircleUser, Ellipsis, FileText, House, Info, LayoutDashboard, ListChecks, MessageSquareText, NotebookPen, Sunrise, WifiOff, X } from "lucide-react";
 import { LanguageSwitch } from "@/components/layout/LanguageSwitch";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AppMark, Logo } from "@/components/ui/Logo";
@@ -26,6 +26,7 @@ const ALL_NAV = [
   { key: "agenda", path: "/app/meetings", Icon: CalendarClock, tab: true },
   { key: "calendar", path: "/app/calendar", Icon: CalendarDays, tab: true },
   { key: "tasks", path: "/app/tasks", Icon: ListChecks, tab: true },
+  { key: "chat", path: "/app/chat", Icon: MessageSquareText, tab: false },
   { key: "notes", path: "/app/notes", Icon: NotebookPen, tab: false },
   { key: "insights", path: "/app/insights", Icon: ChartColumn, tab: false },
   { key: "summaries", path: "/app/summaries", Icon: FileText, tab: false },

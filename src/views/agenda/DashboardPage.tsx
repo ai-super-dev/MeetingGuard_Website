@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, BarChart3, Bot, CalendarCheck, PauseCircle, Plus, Send, CalendarDays, CalendarPlus, CheckCircle2, ChevronRight, Clock, Hourglass, Info, Lightbulb, ListPlus, MapPin, Navigation, SquareCheck, Video } from "lucide-react";
+import { ChatCard } from "@/components/agenda/chat/ChatCard";
 import { AgendaFrame } from "@/components/agenda/Frame";
 import { suggestedTime, useMeetingFlows } from "@/components/agenda/MeetingFlows";
 import { SetupCard, useSetupStep } from "@/components/agenda/SetupCard";
 import { TaskEditor, type TaskDraft } from "@/components/agenda/TaskDialogs";
 import { Button, TaskCheck, TONES, useToast } from "@/components/agenda/ui";
+import { LIVE } from "@/lib/agenda/config";
 import { directionsAddress, directionsUrl } from "@/lib/agenda/directions";
 import { barFraction, countdownTo, dayPeriodOf, dueNow, findNowAndNext, firstNameOf, isOverdue, todayTimeline, weekSummary, type TimelineItem, type WeekSummary } from "@/lib/agenda/dashboard";
 import { useNow } from "@/lib/agenda/hooks";
@@ -94,6 +96,8 @@ function Dashboard() {
       {!nothingAhead && setupCard}
 
       {assistantShown() && <RequestsCard zone={zone} />}
+
+      {LIVE && <ChatCard />}
 
       <TasksCard today={today} now={now} zone={zone} onOpen={(t) => setTask({ id: t.id })} onNew={() => setTask({})} />
       <Today items={timeline} zone={zone} onOpen={details} onNew={newMeeting} />

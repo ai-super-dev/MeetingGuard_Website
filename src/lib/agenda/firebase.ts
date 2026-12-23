@@ -308,6 +308,35 @@ export function listenGuestResponses(uid: string, meetingId: string, on: (docs: 
   return onSnapshot(query(collection(db, `users/${uid}/guestResponses`), where("meetingId", "==", meetingId)), (s) => on(s.docs.map((d) => ({ id: d.id, data: plainDoc(d.data()) }))), onError);
 }
 
+/* ---------- Shared AI chat history (W3, the phone's users/{uid}/assistant/thread) ---------- */
+
+const threadPath = (uid: string) => `users/${uid}/assistant/thread`;
+
+/**
+ * Reads the chat history document and writes what `decide` returns, in one
+ * transaction (as the phone does), so a change made on the phone at the same
+ * moment is never lost.
+ */
+export async function transactThread(uid: string, decide: (current: Raw | null) => Raw | null): Promise<{ current: Raw | null; written: Raw | null }> {
+  const ref = doc(db, threadPath(uid));
+  return runTransaction(
+    db,
+    async (tx) => {
+      const s = await tx.get(ref);
+      const current = s.exists() ? plainDoc(s.data()) : null;
+      const written = decide(current);
+      if (written) tx.set(ref, written);
+      return { current, written };
+    },
+    { maxAttempts: 3 },
+  );
+}
+
+/** The chat history document, live (null when there is none yet); `fromCache` = not confirmed by the server yet. */
+export function listenThread(uid: string, on: (data: Raw | null, fromCache: boolean) => void, onError: (error: unknown) => void) {
+  return onSnapshot(doc(db, threadPath(uid)), (s) => on(s.exists() ? plainDoc(s.data()) : null, s.metadata.fromCache), onError);
+}
+
 /** One server-owned record the owner may read (usage counters), once. */
 export async function readDoc(path: string): Promise<Raw | null> {
   const s = await getDoc(doc(db, path));

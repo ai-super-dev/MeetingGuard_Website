@@ -37,6 +37,12 @@ export const MSAL_TENANT = process.env.NEXT_PUBLIC_MSAL_TENANT || "common";
 export const MATTERS_ENABLED = process.env.NEXT_PUBLIC_MATTERS_ENABLED === "1";
 
 /**
+ * The AI chat's shared history with the phone (W3, users/{uid}/assistant/thread).
+ * On unless "0": then the chat stays in this browser only.
+ */
+export const AI_THREAD_SYNC = process.env.NEXT_PUBLIC_AI_THREAD_SYNC !== "0";
+
+/**
  * Connect Fathom from the website (W2): the Connect button. The server sends
  * the sign-in back to the summaries page of the site it started from
  * (meetingguard.ai or staging.meetingguard.ai, #fathom=...). "0" hides it again:

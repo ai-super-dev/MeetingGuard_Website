@@ -72,6 +72,9 @@ function viewFrom(search: string): View {
   const query = new URLSearchParams(search);
   const id = query.get("m");
   if (id && MATTER_ID.test(id)) return { kind: "matter", id };
+  // W3: the AI chat hands a request over ("Open in Requests", ?new=words)
+  const handed = query.get("new");
+  if (handed?.trim()) return { kind: "new", text: handed.trim().slice(0, 2000) };
   return query.get("v") === "settings" ? { kind: "settings" } : { kind: "home" };
 }
 
@@ -137,6 +140,7 @@ function Assistant() {
     else url.searchParams.delete("m");
     if (next.kind === "settings") url.searchParams.set("v", "settings");
     else url.searchParams.delete("v");
+    url.searchParams.delete("new");
     if (url.href !== window.location.href) window.history.pushState(null, "", url);
     window.scrollTo({ top: 0 });
   }, []);

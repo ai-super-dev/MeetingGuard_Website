@@ -40,6 +40,7 @@ AGENDA = [
     ("summaries", "SummariesPage", "summaries"),
     ("today", "TodayPage", "today"),
     ("assistant", "AssistantPage", "assistant"),
+    ("chat", "ChatPage", "chat"),
     ("account", "AccountPage", "account"),
     ("sign-in", "SignInPage", "signIn"),
     ("invite", "InvitePage", "invite"),
