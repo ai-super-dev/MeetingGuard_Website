@@ -91,7 +91,10 @@ function Chat() {
   const latestAssistant = [...thread.messages].reverse().find((m) => m.role === "assistant");
   const now = useNow();
   const plan = effectivePlan(s.entitlement, now || 0);
-  const usage = describeUsage(fmt, thread.usage, { plan, limit: PLAN_AI_LIMITS[plan] });
+  // the saved count is from the last answer: after a plan change or a new period it is out of
+  // date, so the pill shows the current plan until the next answer brings fresh numbers
+  const stale = !!thread.usage && s.ready && (thread.usage.plan !== plan || (now > 0 && Date.parse(thread.usage.resetsAt) <= now));
+  const usage = describeUsage(fmt, stale ? null : thread.usage, { plan, limit: PLAN_AI_LIMITS[plan] });
   const errorText = error ? describeAssistantError(fmt, error) : null;
 
   const send = (words: string, origin?: "suggestion") => {

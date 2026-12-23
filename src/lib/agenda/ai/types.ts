@@ -102,7 +102,7 @@ export interface ThreadState {
 }
 
 /** What retry() sends again. */
-export type FailedRequest = { mode: "chat" } | { mode: "followup"; meetingId: string } | { mode: "debrief"; meetingId: string; userMessageId: string };
+export type FailedRequest = { mode: "chat" } | { mode: "followup"; meetingId: string; occurrence?: string } | { mode: "debrief"; meetingId: string; userMessageId: string };
 
 /** What Undo did to a note the assistant saved: "changed" = edited since (kept), "gone" = no longer there. */
 export type NoteUndoOutcome = "undone" | "gone" | "changed";

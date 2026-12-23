@@ -24,7 +24,7 @@ import {
 } from './conversation';
 import { AppError, toAppError } from './errors';
 import type { ActionExecutor } from './executor';
-import { createLocalId } from './ids';
+import { createLocalId, followUpEntry } from './ids';
 import { sameThread } from './threadMerge';
 import type { ThreadStore } from './threadStore';
 import type { ThreadSync, ThreadSyncHost } from './threadSync';
@@ -45,7 +45,7 @@ export interface AssistantController {
   /** Sign-out: clears memory and this browser's copy of the thread. */
   endSession(): Promise<void>;
   send(text: string, options?: { origin?: 'typed' | 'suggestion' }): Promise<void>;
-  startFollowUp(meetingId: string): Promise<void>;
+  startFollowUp(meetingId: string, occurrence?: string | null): Promise<void>;
   startDebrief(meetingId: string, transcript: string): Promise<void>;
   retry(): Promise<void>;
   confirm(actionId: string): Promise<ActionResult>;
@@ -105,7 +105,7 @@ export function createAssistantController(deps: AssistantControllerDeps): Assist
   let requestChain: Promise<void> = Promise.resolve();
   const executions = new Map<string, Promise<ActionResult>>();
   const followUpsInProgress = new Set<string>();
-  let pendingFollowUp: string | null = null;
+  let pendingFollowUp: { meetingId: string; occurrence: string | null } | null = null;
   /** Resolves when the thread of the current user is loaded (send() waits for it). */
   let loading: Promise<void> = Promise.resolve();
 
@@ -249,7 +249,7 @@ export function createAssistantController(deps: AssistantControllerDeps): Assist
         ...(debriefMeetingId ? { debriefMeetingId } : {}),
         ...(response.startRequest ? { startRequest: response.startRequest.text } : {}),
       };
-      apply({ type: 'request_succeeded', userMessageId, reply, actions, usage: response.usage, followUpMeetingId });
+      apply({ type: 'request_succeeded', userMessageId, reply, actions, usage: response.usage, followUpMeetingId, followUpOccurrence: kind.mode === 'followup' ? (kind.occurrence ?? null) : null });
       update({ isSending: false, followUpInFlight: null, debriefInFlight: null });
       // v4: the model judged the message as plain consent/refusal of the pending proposals.
       // Only honored when we sent pending proposals and nothing new was proposed; the cards
@@ -289,9 +289,9 @@ export function createAssistantController(deps: AssistantControllerDeps): Assist
     void previewAll(() => true);
     if (deps.sync) void deps.sync.syncNow();
     if (pendingFollowUp) {
-      const meetingId = pendingFollowUp;
+      const { meetingId, occurrence } = pendingFollowUp;
       pendingFollowUp = null;
-      void startFollowUp(meetingId);
+      void startFollowUp(meetingId, occurrence);
     }
   }
 
@@ -353,21 +353,24 @@ export function createAssistantController(deps: AssistantControllerDeps): Assist
     await enqueue(() => runRequest({ mode: 'chat' }, message.id));
   }
 
-  async function startFollowUp(meetingId: string): Promise<void> {
+  async function startFollowUp(meetingId: string, occurrence: string | null = null): Promise<void> {
     if (!MEETING_ID_PATTERN.test(meetingId)) {
       log.warn('ignoring an invalid follow-up meeting id');
       return;
     }
     if (!snapshot.isLoaded) {
-      pendingFollowUp = meetingId;
+      pendingFollowUp = { meetingId, occurrence };
       return;
     }
-    if (snapshot.thread.followUpsRequested.includes(meetingId) || followUpsInProgress.has(meetingId)) return;
-    followUpsInProgress.add(meetingId);
+    // One request per occurrence: an entry with the plain id (saved before occurrences were told
+    // apart, or by a meeting that did not repeat yet) does not hold back a later occurrence.
+    const entry = followUpEntry(meetingId, occurrence);
+    if (snapshot.thread.followUpsRequested.includes(entry) || followUpsInProgress.has(entry)) return;
+    followUpsInProgress.add(entry);
     try {
-      await enqueue(() => runRequest({ mode: 'followup', meetingId }, null));
+      await enqueue(() => runRequest({ mode: 'followup', meetingId, ...(entry !== meetingId && occurrence !== null ? { occurrence } : {}) }, null));
     } finally {
-      followUpsInProgress.delete(meetingId);
+      followUpsInProgress.delete(entry);
     }
   }
 
@@ -406,7 +409,7 @@ export function createAssistantController(deps: AssistantControllerDeps): Assist
     if (!failed || snapshot.isSending) return;
     if (failed.mode === 'followup') {
       update({ failedRequest: null, error: null });
-      await startFollowUp(failed.meetingId);
+      await startFollowUp(failed.meetingId, failed.occurrence ?? null);
       return;
     }
     if (failed.mode === 'debrief') {

@@ -13,7 +13,7 @@
  *   create (after a crash or a lost storage write) returns the same meeting instead of a duplicate
  *   (MeetingRepository.create with WriteOptions.id is idempotent).
  */
-import { MEETING_ID_PATTERN, type AiAction } from './contract';
+import { LOCAL_DATE_KEY_PATTERN, MEETING_ID_PATTERN, type AiAction } from './contract';
 
 const BASE36 = '0123456789abcdefghijklmnopqrstuvwxyz';
 
@@ -91,4 +91,13 @@ export function aiMeetingIdForAction(action: AiAction): string {
     throw new RangeError('Derived meeting id does not match MEETING_ID_PATTERN');
   }
   return id;
+}
+
+/**
+ * One entry of the chat history's followUpsRequested list: the meeting id, or
+ * `{meetingId}@{localDateKey}` for one occurrence of a recurring meeting, so every occurrence gets
+ * its own follow-up. "@" is not allowed in a meeting id. The phone writes the same entries.
+ */
+export function followUpEntry(meetingId: string, localDateKey?: string | null): string {
+  return typeof localDateKey === 'string' && LOCAL_DATE_KEY_PATTERN.test(localDateKey) ? `${meetingId}@${localDateKey}` : meetingId;
 }

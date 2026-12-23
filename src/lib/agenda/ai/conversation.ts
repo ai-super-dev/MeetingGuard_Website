@@ -18,6 +18,7 @@ import {
   type AssistantMessage,
   type AssistantUsage,
 } from './contract';
+import { followUpEntry } from './ids';
 import type { ActionPreview, ActionResult, AiDoneResult, ChatMessage, FailedRequest, ProposedActionState, ThreadState } from './types';
 
 export const MAX_STORED_MESSAGES = 30;
@@ -138,6 +139,8 @@ export type ThreadEvent =
       actions: readonly AiAction[];
       usage: AssistantUsage;
       followUpMeetingId: string | null;
+      /** Recurring meetings: the date key of the occurrence the follow-up is about. */
+      followUpOccurrence?: string | null;
     }
   | { type: 'request_failed'; userMessageId: string | null; usage: AssistantUsage | null }
   | { type: 'preview'; actionId: string; preview: ActionPreview | null }
@@ -191,9 +194,10 @@ export function threadReducer(thread: ThreadState, event: ThreadEvent): ThreadSt
       });
       const actions = { ...thread.actions };
       for (const action of event.actions) actions[action.id] = { action, status: 'proposed', preview: null, result: null };
+      const requested = event.followUpMeetingId ? followUpEntry(event.followUpMeetingId, event.followUpOccurrence) : null;
       const followUps =
-        event.followUpMeetingId && !thread.followUpsRequested.includes(event.followUpMeetingId)
-          ? [...thread.followUpsRequested, event.followUpMeetingId].slice(-MAX_FOLLOW_UPS_REMEMBERED)
+        requested !== null && !thread.followUpsRequested.includes(requested)
+          ? [...thread.followUpsRequested, requested].slice(-MAX_FOLLOW_UPS_REMEMBERED)
           : thread.followUpsRequested;
       return trimThread({
         messages: [...delivered, { ...event.reply, actionIds: event.actions.map((a) => a.id) }],
