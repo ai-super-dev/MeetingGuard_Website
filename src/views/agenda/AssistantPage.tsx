@@ -49,7 +49,8 @@ import { useLang } from "@/lib/language";
  * - Settings with changes not saved: every way out asks first (the back arrow,
  *   the list, New matter, the menu, the language, the browser's Back); closing
  *   or reloading the tab gets the browser's own question.
- * Voice, briefings, notifications and connecting a mailbox stay in the app.
+ * Voice works here too (W4: dictation, answers read aloud); "Brief me",
+ * notifications and connecting a mailbox stay in the app for now.
  */
 
 export function AssistantPage() {

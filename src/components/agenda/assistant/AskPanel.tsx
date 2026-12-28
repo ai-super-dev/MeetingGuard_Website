@@ -5,12 +5,15 @@ import { useAs } from "@/lib/agenda/assistantI18n";
 import { formatWhen, isActionIntent, matters, ANSWER_CHARS, type AskReply, type Lang, type MatterDraft, type Slot } from "@/lib/agenda/matters";
 import { Button, useToast } from "../ui";
 import { Note, TextBox, useRunner } from "./shared";
+import { useMatterVoice, VoiceButtons } from "./voice";
 
 type Busy = "ask" | "act" | "confirmChange" | "move" | "letThemKnow";
 
 /**
- * Ask the assistant, typed (A6; the app's AskPanel without the voice). On the
+ * Ask the assistant (A6), typed or spoken (W4, as the app's AskPanel). On the
  * assistant's home it covers every running matter; on a matter page, that one.
+ * A spoken question is sent when the owner pauses, and its answer is read
+ * aloud (this computer's voice, or the natural voice when that is on).
  *
  * - The words go to matterAsk. A status answer is shown. Words that are not
  *   about the matters get one plain sentence saying so (the server answers
@@ -50,6 +53,21 @@ export function AskPanel({
   const [move, setMove] = useState<{ matterId: string; slot: Slot; free: boolean } | null>(null);
   const [letThem, setLetThem] = useState<{ matterId: string; words: string } | null>(null);
   const { busy, run } = useRunner<Busy>();
+  // the last question was spoken: its answers are read aloud too
+  const [spokenMode, setSpokenMode] = useState(false);
+  const [natural, setNatural] = useState(false);
+  const voice = useMatterVoice({
+    lang,
+    typed: () => question,
+    onTranscript: setQuestion,
+    onFinal: (text, autoSend) => {
+      setQuestion(text);
+      if (autoSend && busy === null) void (answering ? answerChange(text, true) : ask(text, true));
+    },
+  });
+  const say = (text: string, spoken: boolean) => {
+    if (spoken) void voice.say(text, { natural, ...(matterId ? { matterId } : {}) });
+  };
 
   const clear = () => {
     setReply(null);
@@ -58,25 +76,31 @@ export function AskPanel({
     setLetThem(null);
   };
 
-  const ask = () =>
+  const ask = (text: string = question, spoken = false) =>
     run("ask", async () => {
-      const words = question.trim();
+      const words = text.trim();
       if (!words) return;
+      voice.stopSpeaking();
       clear();
+      setSpokenMode(spoken);
       const answer = await matters.ask(words, lang, matterId);
       // not about the matters: the server sends no text, the panel says it in one sentence
-      setReply(answer.intent === "other" ? { ...answer, answer: t.ask.other } : answer);
+      const shown = answer.intent === "other" ? { ...answer, answer: t.ask.other } : answer;
+      setReply(shown);
       setAsked(words);
       setQuestion("");
+      say(shown.answer, spoken);
     });
 
-  const answerChange = () =>
+  const answerChange = (text: string = question, spoken = spokenMode) =>
     run("act", async () => {
-      if (!change || !question.trim()) return;
-      const drafted = await matters.change(change.matterId, question);
+      if (!change || !text.trim()) return;
+      voice.stopSpeaking();
+      const drafted = await matters.change(change.matterId, text);
       setChange(drafted);
-      setChangeWords((before) => `${before}\n${question.trim()}`.trim());
+      setChangeWords((before) => `${before}\n${text.trim()}`.trim());
       setQuestion("");
+      say(drafted.draftHash ? drafted.readBack : drafted.questions.join(" "), spoken);
     });
 
   /** The owner's words become an email card (or a question back). */
@@ -94,6 +118,7 @@ export function AskPanel({
   const act = () =>
     run("act", async () => {
       if (!reply) return;
+      voice.stopSpeaking();
       if (reply.intent === "new_matter") {
         setReply(null);
         onNewMatter?.(asked);
@@ -116,6 +141,7 @@ export function AskPanel({
         setReply(null);
         setChange(drafted);
         setChangeWords(asked);
+        say(drafted.draftHash ? drafted.readBack : drafted.questions.join(" "), spokenMode);
       } else if (reply.intent === "move_meeting") {
         const read = await matters.readNewTime(id, asked);
         if (read.slot) {
@@ -177,9 +203,19 @@ export function AskPanel({
         onSubmit={() => void (answering ? answerChange() : ask())}
         disabled={busy !== null}
       />
-      <Button variant="primary" className="mt-3" onClick={() => void (answering ? answerChange() : ask())} busy={busy === "ask" || (answering && busy === "act")} disabled={busy !== null || !question.trim()}>
-        {t.ask.send}
-      </Button>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button variant="primary" onClick={() => void (answering ? answerChange() : ask())} busy={busy === "ask" || (answering && busy === "act")} disabled={busy !== null || !question.trim() || voice.listening}>
+          {t.ask.send}
+        </Button>
+        <VoiceButtons voice={voice} disabled={busy !== null} />
+        {/* answers are read aloud only after a spoken question, so the switch shows only where the browser listens */}
+        {voice.supported && (
+          <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[0.8rem] text-white/60">
+            <input type="checkbox" checked={natural} onChange={(e) => setNatural(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" data-matter-natural />
+            {t.voice.natural}
+          </label>
+        )}
+      </div>
 
       {/* always in the page, so a screen reader announces the answer when it arrives */}
       <div aria-live="polite">

@@ -465,6 +465,13 @@ export const assistantEn = {
     disconnectKeep: "Keep it",
     disconnected: "Mailbox disconnected.",
   },
+  voice: {
+    speak: "Speak",
+    stopListening: "Stop listening",
+    stop: "Stop talking",
+    natural: "Natural voice (test)",
+    naturalFailed: "The natural voice is not available, so this computer's voice is used.",
+  },
   usage: {
     title: "Usage this month",
     matters: "Requests",
@@ -945,6 +952,13 @@ export const assistantEs: AssistantDict = {
     disconnectConfirm: "Desconectar",
     disconnectKeep: "Mantenerlo",
     disconnected: "Buzón desconectado.",
+  },
+  voice: {
+    speak: "Hablar",
+    stopListening: "Dejar de escuchar",
+    stop: "Dejar de hablar",
+    natural: "Voz natural (prueba)",
+    naturalFailed: "La voz natural no está disponible, así que uso la voz del ordenador.",
   },
   usage: {
     title: "Uso de este mes",

@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeftRight, Bot, CalendarCheck, ChevronRight, MailCheck } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, Bot, CalendarCheck, ChevronRight, MailCheck, Volume2, VolumeX } from "lucide-react";
 import { AgendaFrame } from "@/components/agenda/Frame";
 import { suggestedTime, useMeetingFlows } from "@/components/agenda/MeetingFlows";
 import { TaskEditor, type TaskDraft } from "@/components/agenda/TaskDialogs";
@@ -24,6 +24,7 @@ import { displayZone, useAgenda } from "@/lib/agenda/store";
 import { addDays, dayKey, dayStart, fmtDay, fmtTime, zoned } from "@/lib/agenda/time";
 import type { Occurrence } from "@/lib/agenda/types";
 import { useHref, useLang } from "@/lib/language";
+import { canSpeak, speak, stopSpeaking, useSpeaking } from "@/lib/agenda/useVoice";
 
 export function TodayPage() {
   const f = useF();
@@ -112,6 +113,10 @@ function DigestCard({ zone }: { zone: string }) {
   const href = useHref();
   const [digest, setDigest] = useState<Digest | null>(null);
   const uid = s.user?.uid;
+  // "Read aloud" (W4): the digest's own spoken text, in this computer's voice; the same button stops it
+  const speaking = useSpeaking();
+  const [reading, setReading] = useState(false);
+  useEffect(() => () => stopSpeaking(), []);
 
   useEffect(() => {
     if (!uid) return;
@@ -138,6 +143,26 @@ function DigestCard({ zone }: { zone: string }) {
         <h2 id="day-digest" className="min-w-0 flex-1 text-[0.98rem] font-semibold">
           {f.today.assistantTitle}
         </h2>
+        {digest.spoken.trim() && canSpeak() && (
+          <button
+            type="button"
+            onClick={() => {
+              if (reading && speaking) {
+                stopSpeaking();
+                setReading(false);
+                return;
+              }
+              setReading(true);
+              void speak(digest.spoken, lang, { onEnd: () => setReading(false) });
+            }}
+            aria-pressed={reading && speaking}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 px-3 text-[0.8rem] font-medium text-white/80 hover:border-white/30 hover:text-white"
+            data-digest-read
+          >
+            {reading && speaking ? <VolumeX className="h-3.5 w-3.5" aria-hidden /> : <Volume2 className="h-3.5 w-3.5" aria-hidden />}
+            {reading && speaking ? f.today.stopTalking : f.today.readAloud}
+          </button>
+        )}
       </div>
       <div className="space-y-4 px-4 py-4 sm:px-5">
         {digest.needsYou > 0 && <p className="text-[0.95rem]">{f.today.assistantNeeds(digest.needsYou)}</p>}

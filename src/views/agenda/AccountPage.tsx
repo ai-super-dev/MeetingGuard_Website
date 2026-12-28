@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, Bell, CalendarDays, Check, ChevronRight, CirclePlus, ExternalLink, Globe, ListChecks, LogOut, Mail, MailCheck, MailWarning, MessageCircle, Smartphone } from "lucide-react";
 import { ComputerNotificationsSetting } from "@/components/agenda/ComputerNotifications";
@@ -8,6 +8,7 @@ import { AgendaFrame } from "@/components/agenda/Frame";
 import { AiActionsMeter, DirectionsChoice, ServerNotifications, UsageStatsSetting, VerifyEmailActions } from "@/components/agenda/ProfileExtras";
 import { ChoiceChips, Helper, Subheading, Switch, ToggleChip } from "@/components/agenda/form";
 import { Button, Dialog, Field, inputClass, useToast } from "@/components/agenda/ui";
+import { QrSvg } from "@/components/ui/QrDownload";
 import { StoreBadges } from "@/components/ui/StoreBadges";
 import { LIVE } from "@/lib/agenda/config";
 import { openPlans, type PlansFailure } from "@/lib/agenda/billing";
@@ -17,7 +18,7 @@ import { useA, type AgendaDict } from "@/lib/agenda/i18n";
 import { ANNUAL_DISCOUNT_PERCENT, effectivePlan, formatUsd, FREE_ACTIONS_PER_MONTH, hasStoreSubscription, MANAGE_URL, MONTHLY_AI_ACTIONS, POPULAR, PRICES, REQUEST_ALLOWANCES, REQUEST_PACK, type Cycle } from "@/lib/agenda/plans";
 import { normalizeAlertTimes } from "@/lib/agenda/records";
 import { travelChoices } from "@/lib/agenda/validation";
-import { AuthError, deleteAccount, displayZone, resetDemo, setDemoPlan, setDisplayZone, signOut, updatePreferences, useAgenda, whatsappStatus, type WhatsAppStatus } from "@/lib/agenda/store";
+import { AuthError, deleteAccount, displayZone, resetDemo, setDemoPlan, setDisplayZone, signOut, updatePreferences, useAgenda, whatsappErrorKind, whatsappLinkStart, whatsappStatus, whatsappUnlink, type WhatsAppStatus } from "@/lib/agenda/store";
 import { allZones, dayKey, deviceZone, fmtDay, LOCALE } from "@/lib/agenda/time";
 import type { AlertIntensity, AlertSoundType, Plan, Preferences, PreferencesPatch } from "@/lib/agenda/types";
 import { useHref, useLang } from "@/lib/language";
@@ -511,10 +512,40 @@ function Connections() {
   );
 }
 
+/** "9:07" from 547 seconds. */
+const countdown = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+/** How often the status is asked while a code waits to be sent (the app checks every 8 seconds). */
+const WA_POLL_MS = 8000;
+
+/**
+ * The WhatsApp assistant (W4: linked from the website too, as in the app's
+ * Settings > WhatsApp assistant): a one-time code to send to the bot from
+ * WhatsApp (Open WhatsApp, or a QR code for the phone), checked every few
+ * seconds until the number is linked; and Unlink.
+ */
 function WhatsApp() {
   const a = useA();
+  const toast = useToast();
   const uid = useAgenda().user?.uid;
   const [status, setStatus] = useState<WhatsAppStatus | "failed" | null>(null);
+  const [code, setCode] = useState<{ code: string; expiresAt: number; shownAt: number } | null>(null);
+  const [busy, setBusy] = useState<"code" | "unlink" | null>(null);
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
+
+  const refresh = useCallback(
+    () =>
+      whatsappStatus().then(
+        (st) => {
+          setStatus(st);
+          return st;
+        },
+        () => {
+          setStatus((old) => (old && old !== "failed" ? old : "failed"));
+          return null;
+        },
+      ),
+    [],
+  );
   useEffect(() => {
     let live = true;
     whatsappStatus().then(
@@ -526,9 +557,78 @@ function WhatsApp() {
     };
   }, [uid]);
 
-  const text =
-    status === null ? "…" : status === "failed" ? a.account.waUnknown : !status.enabled ? a.account.waUnavailable : status.linked ? a.account.waLinked(status.linkedLast4) : a.account.waNotLinked;
-  const linked = status !== null && status !== "failed" && status.enabled && status.linked;
+  // the countdown needs seconds; the shared clock only ticks every 15 s
+  const [secondNow, setSecondNow] = useState(0);
+  const counting = !!code;
+  useEffect(() => {
+    if (!counting) return;
+    const timer = setInterval(() => setSecondNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [counting]);
+  const left = code ? Math.max(0, Math.floor((code.expiresAt - Math.max(secondNow, code.shownAt)) / 1000)) : 0;
+  const waiting = !!code && left > 0;
+  // while a code waits, check whether the bot got it
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => {
+      void refresh().then((st) => {
+        if (st?.linked) {
+          setCode(null);
+          toast(a.account.waLinkedNow);
+        }
+      });
+    }, WA_POLL_MS);
+    return () => clearInterval(timer);
+  }, [waiting, refresh, toast, a]);
+
+  const failText = (error: unknown) => {
+    const kind = whatsappErrorKind(error);
+    return kind === "rateLimited" ? a.account.waRateLimited : kind === "unavailable" ? a.account.waUnavailable : a.account.waError;
+  };
+
+  const generate = async () => {
+    setBusy("code");
+    try {
+      const next = await whatsappLinkStart();
+      const shownAt = Date.now();
+      setCode({ code: next.code, expiresAt: Date.parse(next.expiresAt) || shownAt + 10 * 60_000, shownAt });
+    } catch (error) {
+      toast(failText(error), { tone: "error" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const unlink = async () => {
+    setConfirmUnlink(false);
+    setBusy("unlink");
+    try {
+      await whatsappUnlink();
+      toast(a.account.waUnlinked);
+      await refresh();
+    } catch (error) {
+      toast(failText(error), { tone: "error" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const copy = async () => {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code.code);
+      toast(a.account.waCopied);
+    } catch {
+      toast(a.account.waError, { tone: "error" });
+    }
+  };
+
+  const ready = status !== null && status !== "failed";
+  const text = status === null ? "" : status === "failed" ? a.account.waUnknown : !status.enabled ? a.account.waUnavailable : status.linked ? a.account.waLinked(status.linkedLast4) : a.account.waNotLinked;
+  const linked = ready && status.enabled && status.linked;
+  const canLink = ready && status.enabled && !status.linked;
+  const chatUrl = code && ready && status.deepLink ? `${status.deepLink}?text=${encodeURIComponent(code.code)}` : null;
+
   return (
     <Panel className="flex items-start gap-4">
       <IconTile>
@@ -539,13 +639,92 @@ function WhatsApp() {
         <div className="flex min-h-10 flex-col items-start justify-center gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <p className="text-[0.95rem] font-medium">{a.account.whatsapp}</p>
           <span aria-live="polite">
-            <Status tone={linked ? "ok" : "muted"} dot>
-              {text}
-            </Status>
+            {text && (
+              <Status tone={linked ? "ok" : "muted"} dot>
+                {text}
+              </Status>
+            )}
           </span>
         </div>
-        {!linked && <p className="mt-1.5 text-[0.82rem] leading-relaxed text-white/55 sm:mt-0.5">{a.account.waBody}</p>}
+
+        {linked && (
+          <div className="mt-2">
+            {status.displayNumber && <p className="text-[0.82rem] text-white/55">{a.account.waBotNumber(status.displayNumber)}</p>}
+            <Button variant="ghost" className="mt-2 h-9! px-3! text-accent-soft hover:text-accent" onClick={() => setConfirmUnlink(true)} busy={busy === "unlink"} disabled={busy !== null} data-wa-unlink>
+              {a.account.waUnlink}
+            </Button>
+          </div>
+        )}
+
+        {canLink && (
+          <div className="mt-1.5 sm:mt-0.5">
+            <p className="text-[0.82rem] leading-relaxed text-white/55">{a.account.waBody}</p>
+            {!waiting && (
+              <>
+                {code && <p className="mt-3 text-[0.84rem] text-warm">{a.account.waExpired}</p>}
+                <Button className="mt-3 h-9!" onClick={() => void generate()} busy={busy === "code"} disabled={busy !== null || !LIVE} data-wa-generate>
+                  {code ? a.account.waNewCode : a.account.waGenerate}
+                </Button>
+              </>
+            )}
+            {waiting && code && (
+              <div className="mt-3 flex flex-col gap-4 rounded-xl border border-white/[0.08] p-4 sm:flex-row sm:items-start" data-wa-code>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[0.78rem] text-white/55">{a.account.waCode}</p>
+                  <p className="mt-0.5 font-mono text-[1.6rem] font-semibold tracking-[0.18em]" data-wa-code-value>
+                    {code.code}
+                  </p>
+                  <p className="mt-0.5 text-[0.8rem] text-white/50" aria-live="off">
+                    {a.account.waExpiresIn(countdown(left))}
+                  </p>
+                  <p className="mt-3 text-[0.86rem] text-white/80">{status.displayNumber ? a.account.waSendTo(status.displayNumber) : a.account.waSendToBot}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {chatUrl && (
+                      <a href={chatUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-2 rounded-full bg-inverse px-4 text-[0.85rem] font-semibold text-on-inverse hover:bg-inverse-hover" data-wa-open>
+                        {a.account.waOpen}
+                        <ExternalLink className="h-3.5 w-3.5 opacity-60" aria-hidden />
+                      </a>
+                    )}
+                    <Button className="h-9!" onClick={() => void copy()}>
+                      {a.account.waCopy}
+                    </Button>
+                  </div>
+                  <p className="mt-3 flex items-center gap-2 text-[0.8rem] text-white/50" role="status">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/50" aria-hidden />
+                    {a.account.waWaiting}
+                  </p>
+                </div>
+                {chatUrl && (
+                  <div className="flex shrink-0 flex-col items-center gap-2 sm:w-40">
+                    <QrSvg value={chatUrl} className="h-32 w-32 rounded-md" />
+                    <p className="text-center text-[0.74rem] leading-snug text-white/50">{a.account.waScan}</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
+
+      {confirmUnlink && (
+        <Dialog
+          title={a.account.waUnlinkTitle}
+          onClose={() => setConfirmUnlink(false)}
+          size="sm"
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setConfirmUnlink(false)}>
+                {a.common.cancel}
+              </Button>
+              <Button variant="danger" onClick={() => void unlink()} data-wa-unlink-confirm>
+                {a.account.waUnlinkConfirm}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-[0.9rem] text-white/75">{a.account.waUnlinkBody}</p>
+        </Dialog>
+      )}
     </Panel>
   );
 }

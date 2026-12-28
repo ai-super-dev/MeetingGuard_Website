@@ -221,6 +221,8 @@ export const CONSENT_VERSION = 1;
 const CALL_MS = 70_000;
 export const REQUEST_CHARS = 2000;
 export const ANSWER_CHARS = 1000;
+/** Longest text the natural voice reads (matterSpeak, MATTER_SPEAK_MAX_CHARS). */
+export const SPEAK_CHARS = 1200;
 /** The newest emails of a thread that are shown. */
 const THREAD_MAX = 150;
 /** How long a matter's page waits for its live record before it reads once by itself (offline: it then says so). */
@@ -243,7 +245,8 @@ const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T
 export type DigestItem = { matterId: string | null; title: string; text: string };
 export const DIGEST_PARTS = ["needsYou", "moved", "followUps", "meetings"] as const;
 export type DigestPart = (typeof DIGEST_PARTS)[number];
-export type Digest = { needsYou: number; sections: Record<DigestPart, DigestItem[]> };
+/** `spoken`: the whole digest as one text, for "Read aloud". */
+export type Digest = { needsYou: number; sections: Record<DigestPart, DigestItem[]>; spoken: string };
 
 function toDigest(r: Raw): Digest {
   const sections = obj(r.sections);
@@ -252,6 +255,7 @@ function toDigest(r: Raw): Digest {
   return {
     needsYou: num(r.needsYou),
     sections: { needsYou: items(sections.needsYou), moved: items(sections.moved), followUps: items(sections.followUps), meetings: items(sections.meetings) },
+    spoken: str(r.spoken),
   };
 }
 
@@ -525,7 +529,18 @@ export const matters = {
     return { list: toWatch(r), draft: r.draft && typeof r.draft === "object" ? toDraft(r.draft) : null };
   },
   watchDismiss: async (watchId: string): Promise<WatchList> => toWatch(await call("matterWatch", { action: "dismiss", watchId })),
-  draft: async (text: string, language: Lang, timeZone: string) => toDraft(await call("matterDraft", { text: text.trim(), source: "text", language, timeZone })),
+  /** `source` "voice" when the owner said it (W4), as the app sends. */
+  draft: async (text: string, language: Lang, timeZone: string, source: "text" | "voice" = "text") => toDraft(await call("matterDraft", { text: text.trim(), source, language, timeZone })),
+  /**
+   * The natural voice (W4, the app's "Natural voice (test)"): the server's text-to-speech of one
+   * answer (up to SPEAK_CHARS), as an MP3. It counts voice minutes; it may be off on the server.
+   */
+  speak: async (text: string, language: Lang, matterId?: string): Promise<{ audioBase64: string }> => {
+    const r = await call("matterSpeak", { text: text.trim().slice(0, SPEAK_CHARS), language, ...(matterId ? { matterId } : {}) });
+    const audioBase64 = str(r.audioBase64);
+    if (!audioBase64) throw new MatterError("upstream_error", null, "upstream_error");
+    return { audioBase64 };
+  },
   revise: async (matterId: string, answer: string) => toDraft(await call("matterRevise", { matterId, answer: answer.trim() })),
   confirm: async (matterId: string, draftHash: string): Promise<ConfirmResult> => {
     const r = await call("matterConfirm", { matterId, draftHash });

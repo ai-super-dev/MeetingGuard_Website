@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { AlarmClock, Bell, BellOff, Bot, CalendarDays, CalendarX, ChevronDown, ChevronUp, Clock, ExternalLink, FileText, Globe, Lightbulb, MapPin, Navigation, Paperclip, Repeat, StickyNote, Timer, UserPlus, Users, Video, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlarmClock, Bell, BellOff, Bot, CalendarDays, ClipboardCheck, CalendarX, ChevronDown, ChevronUp, Clock, ExternalLink, FileText, Globe, Lightbulb, MapPin, Navigation, Paperclip, Repeat, StickyNote, Timer, UserPlus, Users, Video, X } from "lucide-react";
 import { LIVE } from "@/lib/agenda/config";
+import { canDebrief, chatPathFor } from "@/lib/agenda/ai/followUpLink";
 import { useA } from "@/lib/agenda/i18n";
 import { isAlertEligible, leaveReminderMinutes } from "@/lib/agenda/alerts";
 import { cardInfo, formHint, linkLabel, showPasscode, zoomNotConfigured } from "@/lib/agenda/conference";
@@ -33,7 +35,7 @@ import { useNow } from "@/lib/agenda/hooks";
 import { addDays, dayKey, dayStart, daysBetween, fmtDay, fmtDuration, fmtRange, fmtTime, fromZoned, isDayKey, isTimeKey, timeKey, zoneLabel, MINUTE } from "@/lib/agenda/time";
 import type { AlertIntensity, Meeting, MeetingPatch, RecurrenceRule, Task } from "@/lib/agenda/types";
 import { ALERT_TIME_OPTIONS, TRAVEL_MINUTE_OPTIONS, defaultWeekdays, draftFromMeeting, draftToInput, draftToPatch, DURATION_OPTIONS, hasErrors, newDraft, ruleOf, startAtOf, TITLE_MAX, validateDraft, type ErrorCode, type MeetingDraft, type ParticipantDraft } from "@/lib/agenda/validation";
-import { useLang } from "@/lib/language";
+import { useHref, useLang } from "@/lib/language";
 import { hostOf, type Selection } from "./Calendar";
 import { SOURCE_COLOR } from "./look";
 import { GuestReplies, LiveActions, MeetingNotes } from "./MeetingExtras";
@@ -201,6 +203,8 @@ export function MeetingDetails({
   const toast = useToast();
   const ruleLabel = useRuleLabel();
   const now = useNow();
+  const router = useRouter();
+  const href = useHref();
   const zone = displayZone(s);
   const m = s.meetings.find((x) => x.id === sel.id);
   const o = m ? findOccurrence(m, sel.key) : null;
@@ -411,6 +415,24 @@ export function MeetingDetails({
           <p className="text-white/65">{a.details.attachmentsNote}</p>
         </Row>
       </div>
+
+      {canDebrief(m, now) && (
+        <section className="mt-4 rounded-xl border border-white/[0.08] p-4" data-debrief>
+          <p className="text-[0.86rem] leading-relaxed text-white/70">{a.details.debriefHint}</p>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              router.push(href(chatPathFor({ debrief: m.id })));
+            }}
+            data-debrief-open
+            className="mt-3 flex h-9 w-fit items-center gap-2 rounded-full border border-white/15 px-4 text-[0.85rem] font-medium hover:border-white/30"
+          >
+            <ClipboardCheck className="h-4 w-4" aria-hidden />
+            {a.details.debrief}
+          </button>
+        </section>
+      )}
 
       {linked.length > 0 && (
         <section className="mt-4">

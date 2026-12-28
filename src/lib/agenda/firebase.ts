@@ -232,12 +232,35 @@ export const zoomDelete = (zoomMeetingId: string) => callZoom<unknown>("zoomDele
 
 /* ---------- WhatsApp assistant (the app's server functions) ---------- */
 
-export type WhatsAppStatus = { enabled: boolean; linked: boolean; linkedLast4: string | null };
+/** `displayNumber` / `deepLink` (https://wa.me/<digits>): the bot's number, when the server has one. */
+export type WhatsAppStatus = { enabled: boolean; linked: boolean; linkedLast4: string | null; displayNumber: string | null; deepLink: string | null };
+
+const strOrNull = (v: unknown) => (typeof v === "string" && v ? v : null);
 
 /** Whether the bot is set up and this account's phone is linked. */
 export async function whatsappStatus(): Promise<WhatsAppStatus> {
   const r = (await httpsCallable<unknown, Raw>(functions, "whatsappLinkStatus", { timeout: 10_000 })({})).data;
-  return { enabled: r.enabled === true, linked: r.linked === true, linkedLast4: typeof r.linkedLast4 === "string" ? r.linkedLast4 : null };
+  const deepLink = strOrNull(r.deepLink);
+  return {
+    enabled: r.enabled === true,
+    linked: r.linked === true,
+    linkedLast4: strOrNull(r.linkedLast4),
+    displayNumber: strOrNull(r.displayNumber),
+    deepLink: deepLink && /^https:\/\/wa\.me\/\d+$/.test(deepLink) ? deepLink : null,
+  };
+}
+
+/** W4: a one-time code (6 digits, 10 minutes) the user sends to the bot from WhatsApp; a new code replaces the old one. */
+export async function whatsappLinkStart(): Promise<{ code: string; expiresAt: string }> {
+  const r = (await httpsCallable<unknown, Raw>(functions, "whatsappLinkStart", { timeout: 15_000 })({})).data;
+  if (typeof r.code !== "string" || typeof r.expiresAtIso !== "string") throw new Error("Bad answer");
+  return { code: r.code, expiresAt: r.expiresAtIso };
+}
+
+/** W4: the bot stops recognizing the linked number. */
+export async function whatsappUnlink(): Promise<boolean> {
+  const r = (await httpsCallable<unknown, Raw>(functions, "whatsappUnlink", { timeout: 15_000 })({})).data;
+  return r.unlinked === true;
 }
 
 /* ---------- AI executive assistant (the app's matter functions, A6) ---------- */

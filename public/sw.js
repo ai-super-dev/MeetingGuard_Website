@@ -131,6 +131,17 @@ self.addEventListener("notificationclick", (event) => {
   const target = new URL(safePath(data.url), self.location.origin).href;
   event.waitUntil(
     (async () => {
+      // "How did <meeting> go?" (W4): the chat may ask for follow-up ideas by itself only after a
+      // click on this notification, so leave a short-lived mark it reads once
+      // (src/lib/agenda/ai/followUpLink.ts takeNotificationClick); a link alone never does
+      if (/[?&]followup=1(&|$)/.test(target)) {
+        try {
+          const cache = await caches.open("mg-intent");
+          await cache.put("/__mg/followup-click", new Response(JSON.stringify({ url: target, at: Date.now() }), { headers: { "Content-Type": "application/json" } }));
+        } catch {
+          // without the mark the chat shows its "Get follow-up ideas" button instead
+        }
+      }
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       const ours = windows.filter((client) => new URL(client.url).origin === self.location.origin);
       // the app's own window first (the installed app or an app tab), then any other page of the site

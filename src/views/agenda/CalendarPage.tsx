@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, ListPlus, Plus } from "lucide-react";
 import { byDay, type Selection } from "@/components/agenda/Calendar";
 import { AgendaFrame } from "@/components/agenda/Frame";
@@ -9,7 +10,8 @@ import { suggestedTime, useMeetingFlows, type MeetingFlows } from "@/components/
 import { MeetingRow, useDayTitle } from "@/components/agenda/MeetingRow";
 import { TaskEditor, type TaskDraft } from "@/components/agenda/TaskDialogs";
 import { TimeGrid } from "@/components/agenda/TimeGrid";
-import { Button, IconButton, Segmented, TaskCheck, useToast } from "@/components/agenda/ui";
+import { Button, IconButton, Segmented, Spinner, TaskCheck, useToast } from "@/components/agenda/ui";
+import { chatPathFor, followUpFromCalendar } from "@/lib/agenda/ai/followUpLink";
 import { useNow } from "@/lib/agenda/hooks";
 import { useA } from "@/lib/agenda/i18n";
 import { compareWithinDay } from "@/lib/agenda/meetingsList";
@@ -17,7 +19,7 @@ import { expandAll } from "@/lib/agenda/recurrence";
 import { calendarOf, displayZone, setTaskDone, useAgenda } from "@/lib/agenda/store";
 import { addDays, addMonths, dayKey, dayStart, fmtDay, fmtDayRange, fmtMonth, fmtTime, fromZoned, isDayKey, monthStart, weekday } from "@/lib/agenda/time";
 import type { Calendar, Occurrence, Task } from "@/lib/agenda/types";
-import { useLang } from "@/lib/language";
+import { useHref, useLang } from "@/lib/language";
 
 /** One dot per source on a day, in this order. Outlook only appears when the account has it. */
 const DOT_ORDER: Calendar[] = ["meetingguard", "google", "outlook", "device"];
@@ -50,6 +52,23 @@ export function CalendarPage() {
 
 /** Rendered once the agenda has loaded in the browser, so it can read the address directly. */
 function CalendarView() {
+  // the computer notification "How did <meeting> go?" (&followup=1) goes on to the AI chat
+  const [followUp] = useState(() => followUpFromCalendar(window.location.search));
+  if (followUp) return <ToFollowUp meetingId={followUp.meetingId} occurrence={followUp.occurrence} />;
+  return <CalendarBody />;
+}
+
+function ToFollowUp({ meetingId, occurrence }: { meetingId: string; occurrence: string | null }) {
+  const a = useA();
+  const router = useRouter();
+  const href = useHref();
+  useEffect(() => {
+    router.replace(href(chatPathFor({ followUp: meetingId, occurrence })));
+  }, [router, href, meetingId, occurrence]);
+  return <Spinner label={a.loading} />;
+}
+
+function CalendarBody() {
   const a = useA();
   const lang = useLang();
   const s = useAgenda();

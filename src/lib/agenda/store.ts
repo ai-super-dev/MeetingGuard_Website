@@ -572,11 +572,35 @@ export async function updatePreferences(patch: PreferencesPatch) {
 
 export type { WhatsAppStatus } from "./firebase";
 
-/** The WhatsApp assistant's link, from the app's server (linked in the app). */
+/** The WhatsApp assistant's link, from the app's server. */
 export async function whatsappStatus(): Promise<Remote.WhatsAppStatus> {
-  if (!LIVE) return { enabled: true, linked: false, linkedLast4: null };
+  if (!LIVE) return { enabled: true, linked: false, linkedLast4: null, displayNumber: "+1 555 0100", deepLink: "https://wa.me/15550100" };
   const r = await loadRemote();
   return r.whatsappStatus();
+}
+
+/** W4: a code to send to the bot from WhatsApp, which links this account to that number. */
+export async function whatsappLinkStart(): Promise<{ code: string; expiresAt: string }> {
+  if (!LIVE) return { code: "123456", expiresAt: new Date(Date.now() + 10 * 60_000).toISOString() };
+  const r = await loadRemote();
+  return r.whatsappLinkStart();
+}
+
+/** W4: unlinks the WhatsApp number. */
+export async function whatsappUnlink(): Promise<boolean> {
+  if (!LIVE) return true;
+  const r = await loadRemote();
+  return r.whatsappUnlink();
+}
+
+/** Why a WhatsApp call failed, for the message: too many codes today, or anything else. */
+export function whatsappErrorKind(error: unknown): "rateLimited" | "unavailable" | "generic" {
+  const e = (error ?? {}) as { code?: unknown; details?: { reason?: unknown } };
+  const reason = e.details?.reason;
+  const code = typeof e.code === "string" ? e.code.replace(/^functions\//, "") : "";
+  if (reason === "rate_limited" || code === "resource-exhausted") return "rateLimited";
+  if (reason === "not_configured" || code === "failed-precondition") return "unavailable";
+  return "generic";
 }
 
 /* ---------- Profile: AI actions, notifications from the server, usage statistics ---------- */

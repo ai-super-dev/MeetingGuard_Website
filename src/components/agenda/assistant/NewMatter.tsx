@@ -6,6 +6,7 @@ import { useAs } from "@/lib/agenda/assistantI18n";
 import { ANSWER_CHARS, matters, REQUEST_CHARS, type ConfirmResult, type Lang, type MatterDraft } from "@/lib/agenda/matters";
 import { Button, IconButton } from "../ui";
 import { EmailView, Note, Panel, TextBox, useRunner } from "./shared";
+import { useMatterVoice, VoiceButtons } from "./voice";
 
 type Done = { kind: "sent" } | { kind: "sending" } | { kind: "not_sent" } | { kind: "unknown"; inactiveRecipient: boolean } | { kind: "cancelled" };
 
@@ -24,6 +25,8 @@ const forwardedFrom = (f: NonNullable<MatterDraft["forwarded"]>) => (f.fromName 
  *    app at the same time) answers how the first one went.
  * A7: a reply to a watched email starts at step 2 with the draft the server
  * made from it (initialDraft); closing keeps that draft for later.
+ * W4: the request and the answers can be spoken; a spoken request is drafted
+ * when the owner pauses (source "voice") and the read-back is said aloud.
  */
 export function NewMatter({
   lang,
@@ -53,23 +56,49 @@ export function NewMatter({
     top.current?.scrollIntoView({ block: "nearest" });
   }, [draft?.draftHash, done]);
 
-  const prepare = (text: string = request) =>
+  const voice = useMatterVoice({
+    lang,
+    typed: () => (draft ? answer : request),
+    onTranscript: (text) => (draft ? setAnswer(text) : setRequest(text)),
+    onFinal: (text, autoSend) => {
+      if (draft) {
+        setAnswer(text);
+        if (autoSend && busy === null) void sendAnswer(text, true);
+      } else {
+        setRequest(text);
+        if (autoSend && busy === null) void prepare(text, "voice");
+      }
+    },
+  });
+  // the draft said aloud after a spoken request or answer: its read-back, or its first question
+  const sayDraft = (next: MatterDraft, aloud: boolean) => {
+    if (aloud) void voice.say(next.draftHash ? next.readBack : (next.questions[0] ?? ""));
+  };
+
+  const prepare = (text: string = request, source: "text" | "voice" = "text") =>
     run("prepare", async () => {
       if (!text.trim()) return;
-      setDraft(await matters.draft(text, lang, zone));
+      voice.stopSpeaking();
+      const next = await matters.draft(text, lang, zone, source);
+      setDraft(next);
       setAnswer("");
+      sayDraft(next, source === "voice");
     });
 
-  const sendAnswer = () =>
+  const sendAnswer = (text: string = answer, spoken = false) =>
     run("answer", async () => {
-      if (!draft || !answer.trim()) return;
-      setDraft(await matters.revise(draft.matterId, answer));
+      if (!draft || !text.trim()) return;
+      voice.stopSpeaking();
+      const next = await matters.revise(draft.matterId, text);
+      setDraft(next);
       setAnswer("");
+      sayDraft(next, spoken);
     });
 
   const confirm = () =>
     run("confirm", async () => {
       if (!draft?.draftHash) return;
+      voice.stopSpeaking();
       setDone(doneFor(await matters.confirm(draft.matterId, draft.draftHash)));
     });
 
@@ -90,6 +119,7 @@ export function NewMatter({
   }, []);
 
   const startOver = () => {
+    voice.stopSpeaking();
     setDraft(null);
     setDone(null);
     setRequest("");
@@ -147,10 +177,11 @@ export function NewMatter({
           <p className="mb-4 text-[0.86rem] text-white/60">{t.home.newHint}</p>
           <TextBox label={t.request.label} placeholder={t.request.placeholder} value={request} onChange={setRequest} max={REQUEST_CHARS} rows={6} onSubmit={() => void prepare()} disabled={busy !== null} />
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button variant="meeting" onClick={() => void prepare()} busy={busy === "prepare"} disabled={busy !== null || !request.trim()}>
+            <Button variant="meeting" onClick={() => void prepare()} busy={busy === "prepare"} disabled={busy !== null || !request.trim() || voice.listening}>
               <Send className="h-4 w-4" aria-hidden />
               {t.prepare}
             </Button>
+            <VoiceButtons voice={voice} disabled={busy !== null} />
             <span className="text-[0.78rem] text-white/45">{t.confirmHint}</span>
           </div>
         </Panel>
@@ -186,9 +217,12 @@ export function NewMatter({
               ))}
             </ul>
             <TextBox label={t.questions.answerLabel} value={answer} onChange={setAnswer} max={ANSWER_CHARS} onSubmit={() => void sendAnswer()} disabled={busy !== null} />
-            <Button variant="primary" className="mt-3" onClick={() => void sendAnswer()} busy={busy === "answer"} disabled={busy !== null || !answer.trim()}>
-              {t.questions.send}
-            </Button>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button variant="primary" onClick={() => void sendAnswer()} busy={busy === "answer"} disabled={busy !== null || !answer.trim() || voice.listening}>
+                {t.questions.send}
+              </Button>
+              <VoiceButtons voice={voice} disabled={busy !== null} />
+            </div>
           </div>
         )}
         {ready && draft.firstEmail && (
@@ -207,9 +241,12 @@ export function NewMatter({
             </Button>
             <div className="border-t border-white/[0.06] pt-4">
               <TextBox label={t.change.label} value={answer} onChange={setAnswer} max={ANSWER_CHARS} onSubmit={() => void sendAnswer()} disabled={busy !== null} />
-              <Button className="mt-3" onClick={() => void sendAnswer()} busy={busy === "answer"} disabled={busy !== null || !answer.trim()}>
-                {t.change.send}
-              </Button>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Button onClick={() => void sendAnswer()} busy={busy === "answer"} disabled={busy !== null || !answer.trim() || voice.listening}>
+                  {t.change.send}
+                </Button>
+                {draft.questions.length === 0 && <VoiceButtons voice={voice} disabled={busy !== null} />}
+              </div>
             </div>
           </div>
         )}
