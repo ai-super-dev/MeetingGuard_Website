@@ -522,6 +522,20 @@ export const matters = {
   digest: async (language: Lang, timeZone: string): Promise<Digest> => toDigest(await call("matterDigest", { language, timeZone })),
   mailbox: async (): Promise<MailboxStatus> => toMailbox(await call("matterMailbox", { action: "status" })),
   disconnectMailbox: async (): Promise<MailboxStatus> => toMailbox(await call("matterMailbox", { action: "disconnect" })),
+  /**
+   * W4: Microsoft's sign-in for the mailbox, coming back to `returnTo` (a page
+   * of the web app) with "#mailbox=..." after it. The address to open, or null.
+   */
+  connectMailbox: async (language: Lang, returnTo: string): Promise<{ status: MailboxStatus; authUrl: string | null }> => {
+    const r = await call("matterMailbox", { action: "connect", language, returnTo });
+    const authUrl = typeof r.authUrl === "string" && r.authUrl.startsWith("https://") ? r.authUrl : null;
+    return { status: toMailbox(r), authUrl };
+  },
+  /** W4: the code the sign-in came back with, used once by the same account. */
+  completeMailbox: async (completion: string): Promise<{ status: MailboxStatus; completed: "connected" | "expired" | "not_allowed" | "failed" }> => {
+    const r = await call("matterMailbox", { action: "complete", completion });
+    return { status: toMailbox(r), completed: oneOf(r.completed, ["connected", "expired", "not_allowed", "failed"] as const, "failed") };
+  },
   watchList: async (): Promise<WatchList> => toWatch(await call("matterWatch", { action: "list" })),
   /** One model call: the draft that answers the forwarded email (asked again, the same draft). */
   watchDraft: async (watchId: string, language: Lang, timeZone: string): Promise<{ list: WatchList; draft: MatterDraft | null }> => {
@@ -572,6 +586,62 @@ export const matters = {
   moveMeeting: async (matterId: string, start: string): Promise<MoveResult> => toMove(await call("matterMove", { matterId, start })),
   remove: async (matterId: string) => {
     await call("matterDelete", { matterId });
+  },
+};
+
+/* ---------- Streamed answers (A5, matterStream) ---------- */
+
+export type Briefing = { text: string; matterId: string | null; title: string | null };
+
+/** The stream could not start (as the app's isStreamUnavailable): the same question may be asked whole. */
+export const isStreamUnavailable = (error: unknown) => error instanceof MatterError && error.code === "stream_unavailable";
+
+/**
+ * One matterStream call: `onPiece` gets the text as it is written, the answer
+ * comes back with the done line. An error line becomes the server's reason;
+ * a stream with no done line ended early (upstream_error, as in the app).
+ */
+async function stream(body: Raw, onPiece: (piece: string) => void, signal?: AbortSignal): Promise<Raw> {
+  if (!assistantShown()) throw new MatterError("not_configured", null, "not_configured");
+  // filled by the lines as they arrive
+  const got: { done: Raw | null; failed: MatterError | null } = { done: null, failed: null };
+  try {
+    await (
+      await remote()
+    ).postLines(
+      "matterStream",
+      body,
+      (raw) => {
+        const line = obj(raw);
+        if (got.done || got.failed) return;
+        if (line.t === "text" && typeof line.v === "string") onPiece(line.v);
+        else if (line.t === "done") got.done = line;
+        else if (line.t === "error") got.failed = new MatterError(str(line.reason, "upstream_error"), strOrNull(line.limit), str(line.reason, "upstream_error"));
+      },
+      signal,
+    );
+  } catch (error) {
+    if (obj(error).code === "stream_unavailable") throw new MatterError(null, null, "stream_unavailable");
+    throw toMatterError(error);
+  }
+  if (got.failed) throw got.failed;
+  if (!got.done) throw new MatterError("upstream_error", null, "upstream_error");
+  return got.done;
+}
+
+const toAsk = (r: Raw): AskReply => ({ intent: oneOf(r.intent, INTENTS, "unclear"), matterId: strOrNull(r.matterId), title: strOrNull(r.title), answer: str(r.answer) });
+
+export const matterStreams = {
+  /** "Brief me" on a matter page: the briefing (at most 700 characters) as it is written. */
+  briefing: async (language: Lang, matterId: string, timeZone: string, onPiece: (piece: string) => void, signal?: AbortSignal): Promise<Briefing> => {
+    const done = await stream({ kind: "briefing", language, matterId, timeZone }, onPiece, signal);
+    const b = obj(done.briefing);
+    return { text: str(b.text), matterId: strOrNull(b.matterId), title: strOrNull(b.title) };
+  },
+  /** A question, its answer written as it comes (a briefing asked for follows in the same call). */
+  ask: async (text: string, language: Lang, timeZone: string, matterId: string | undefined, onPiece: (piece: string) => void, signal?: AbortSignal): Promise<AskReply> => {
+    const done = await stream({ kind: "ask", text: text.trim(), language, timeZone, ...(matterId ? { matterId } : {}) }, onPiece, signal);
+    return toAsk(obj(done.ask));
   },
 };
 

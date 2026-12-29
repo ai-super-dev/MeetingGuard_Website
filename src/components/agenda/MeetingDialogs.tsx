@@ -41,6 +41,8 @@ import { SOURCE_COLOR } from "./look";
 import { GuestReplies, LiveActions, MeetingNotes } from "./MeetingExtras";
 import { NewWithAi } from "./chat/NewWithAi";
 import { MeetingSummaries } from "./summaries/MeetingSummaries";
+import { MeetingDocuments, useDocumentsOffered } from "./MeetingDocuments";
+import { useDocT } from "@/lib/agenda/documentsI18n";
 import { remindersStopped, stopReminders } from "./MeetingAlerts";
 import { ChoiceChips, FloatField, FormSection, Helper, ListGroup, PickerRow, RadioRow, Subheading, Switch, ToggleChip } from "./form";
 import { SyncGlyph } from "./SyncMark";
@@ -412,7 +414,8 @@ export function MeetingDetails({
             ))}
         </Row>
         <Row icon={<Paperclip className="h-[18px] w-[18px]" />} label={a.details.attachments}>
-          <p className="text-white/65">{a.details.attachmentsNote}</p>
+          {/* W4: documents in the account where the server offers them; else they stay in the mobile app */}
+          <MeetingDocuments meetingId={m.id} fallback={a.details.attachmentsNote} />
         </Row>
       </div>
 
@@ -593,6 +596,8 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 /** The meeting form, laid out and worded like the app's (src/screens/meetings/MeetingFormScreen.tsx). */
 export function MeetingEditor({ mode, onClose }: { mode: EditorMode; onClose: () => void }) {
   const a = useA();
+  const docT = useDocT();
+  const docsOffered = useDocumentsOffered();
   const lang = useLang();
   const s = useAgenda();
   const toast = useToast();
@@ -885,8 +890,9 @@ export function MeetingEditor({ mode, onClose }: { mode: EditorMode; onClose: ()
         </FormSection>
 
         <FormSection title={a.form.attachments}>
-          <p className="text-[0.88rem] font-medium">{a.form.attachmentsLead}</p>
-          <p className="mt-1 text-[0.8rem] leading-relaxed text-white/55">{a.form.attachmentsBody}</p>
+          {/* W4: with documents in the account, files are added to the saved meeting */}
+          <p className="text-[0.88rem] font-medium">{docsOffered ? docT.formLead : a.form.attachmentsLead}</p>
+          <p className="mt-1 text-[0.8rem] leading-relaxed text-white/55">{docsOffered ? docT.formBody : a.form.attachmentsBody}</p>
         </FormSection>
         </div>
 

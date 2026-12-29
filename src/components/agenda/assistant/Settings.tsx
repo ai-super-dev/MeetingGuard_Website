@@ -6,6 +6,7 @@ import { useAs } from "@/lib/agenda/assistantI18n";
 import { matters, prefsValid, SIGNATURE_CHARS, type AssistantSettings, type Lang, type MailboxStatus, type MatterPrefs, type MatterUsageMeter } from "@/lib/agenda/matters";
 import { ChoiceChips, Switch, ToggleChip } from "../form";
 import { Button, IconButton, inputClass, Segmented, useToast } from "../ui";
+import { COMPLETION, returnToHere } from "@/lib/agenda/webReturn";
 import { ConfirmDialog, LineBox, Note, Panel, useErrorText } from "./shared";
 import { UsageMeter } from "./Usage";
 
@@ -17,8 +18,12 @@ import { UsageMeter } from "./Usage";
  * Saved with matterSettings, which checks every value again. Working hours and
  * the signature apply to every matter at once; the rest to new matters, or to
  * the running ones too when the owner asks (confirmed once more).
- * Connecting a mailbox stays in the app (Microsoft's sign-in returns to the
- * app); here it can be seen, used for new matters, and disconnected.
+ * W4: the mailbox is connected here too. Microsoft's sign-in comes back to the
+ * assistant's page with "#mailbox=..." (the page opens these settings and
+ * hands that over as `mailboxReturn`), and a "pending" result is finished
+ * with its one-time code (matterMailbox complete). Where the server cannot
+ * send the browser back (any address but the live site and staging), the
+ * mailbox is connected in the app, as before.
  *
  * Leaving with changes not saved: the page that shows these settings asks
  * first, whichever way the owner leaves (its back arrow, the list of matters,
@@ -31,6 +36,9 @@ const DAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 const LENGTHS = [null, 3, 7, 14, 30] as const;
 const MEETING_MINUTES = [15, 30, 45, 60] as const;
 const BRIEFING_MINUTES = [0, 15, 30, 60] as const;
+
+/** One-time codes already used in this tab (a view shown twice must not use one again). */
+const usedCodes = new Set<string>();
 
 const same = (a: MatterPrefs, b: MatterPrefs) => JSON.stringify(a) === JSON.stringify(b);
 /** The choices, plus the saved value when it was set to another one elsewhere. */
@@ -102,8 +110,11 @@ export function SettingsView({
   onBack,
   onSaved,
   onDirtyChange,
+  mailboxReturn = null,
 }: {
   settings: AssistantSettings;
+  /** What Microsoft's mailbox sign-in came back with ("#mailbox=..."), when it just did. */
+  mailboxReturn?: URLSearchParams | null;
   /** The matters running right now (the live list), for "also change my running matters". */
   openMatters: number;
   lang: Lang;
@@ -124,6 +135,8 @@ export function SettingsView({
   const [ask, setAsk] = useState<"apply" | "disconnect" | null>(null);
   const [mailbox, setMailbox] = useState<MailboxStatus | null>(null);
   const [usage, setUsage] = useState<MatterUsageMeter | null>(null);
+  // the page Microsoft's sign-in comes back to (none outside the live site and staging)
+  const [backHere] = useState(() => returnToHere());
 
   const set = <K extends keyof MatterPrefs>(key: K, value: MatterPrefs[K]) => setPrefs((current) => ({ ...current, [key]: value }));
   // "also change my running matters" only counts while matters are running (the last one may have ended meanwhile)
@@ -140,10 +153,32 @@ export function SettingsView({
   // the mailbox and the meter are conveniences: a failed read just leaves them out
   useEffect(() => {
     let gone = false;
-    matters.mailbox().then(
-      (m) => !gone && setMailbox(m),
-      () => undefined,
-    );
+    const readMailbox = () =>
+      matters.mailbox().then(
+        (m) => !gone && setMailbox(m),
+        () => undefined,
+      );
+    const result = mailboxReturn?.get("mailbox") ?? null;
+    const code = mailboxReturn?.get("completion") ?? "";
+    if (result === "pending" && COMPLETION.mailbox.test(code) && !usedCodes.has(code)) {
+      usedCodes.add(code);
+      matters.completeMailbox(code).then(
+        (r) => {
+          if (gone) return;
+          setMailbox(r.status);
+          toast(r.completed === "connected" ? t.mailbox.connected : t.mailbox.notConnected, { tone: r.completed === "connected" ? "ok" : "error" });
+        },
+        (error) => {
+          if (gone) return;
+          toast(errorText(error), { tone: "error" });
+          void readMailbox();
+        },
+      );
+    } else {
+      // denied, expired, failed or not allowed: nothing was connected
+      if (result && result !== "pending") toast(t.mailbox.notConnected, { tone: "error" });
+      void readMailbox();
+    }
     matters.usage().then(
       (u) => !gone && setUsage(u),
       () => undefined,
@@ -151,6 +186,7 @@ export function SettingsView({
     return () => {
       gone = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with what the sign-in came back with
   }, []);
 
   const doSave = async () => {
@@ -177,6 +213,25 @@ export function SettingsView({
     }
     if (apply) setAsk("apply");
     else void doSave();
+  };
+
+  /** Opens Microsoft's sign-in; it comes back to this page. */
+  const connect = async () => {
+    if (!backHere) return;
+    setBusy("mailbox");
+    try {
+      const r = await matters.connectMailbox(lang, backHere);
+      if (r.authUrl) {
+        // the page leaves for Microsoft and stays busy until it does
+        window.location.assign(r.authUrl);
+        return;
+      }
+      setMailbox(r.status);
+      toast(t.mailbox.notConnected, { tone: "error" });
+    } catch (error) {
+      toast(errorText(error), { tone: "error" });
+    }
+    setBusy(null);
   };
 
   const disconnect = async () => {
@@ -236,6 +291,14 @@ export function SettingsView({
                 <Button variant="ghost" onClick={() => setAsk("disconnect")} disabled={busy !== null} className="h-9 px-3 text-accent-soft! hover:bg-accent/10!">
                   <Link2Off className="h-4 w-4" aria-hidden />
                   {t.mailbox.disconnect}
+                </Button>
+              </div>
+            ) : backHere ? (
+              <div className="rounded-xl border border-white/[0.08] p-3" data-mailbox-connect>
+                <p className="text-[0.82rem] leading-relaxed text-white/60">{t.mailbox.connectHint}</p>
+                <Button onClick={() => void connect()} busy={busy === "mailbox"} disabled={busy !== null} className="mt-3">
+                  <Mail className="h-4 w-4" aria-hidden />
+                  {busy === "mailbox" ? t.mailbox.opening : t.mailbox.connect}
                 </Button>
               </div>
             ) : (

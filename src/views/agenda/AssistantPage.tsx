@@ -31,6 +31,7 @@ import {
   type WatchList,
 } from "@/lib/agenda/matters";
 import { displayZone, useAgenda } from "@/lib/agenda/store";
+import { clearReturn, readReturn } from "@/lib/agenda/webReturn";
 import { useLang } from "@/lib/language";
 
 /*
@@ -104,6 +105,8 @@ function Assistant() {
   // the settings have changes that are not saved: leaving them asks first
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [leave, setLeave] = useState<{ run: () => void } | null>(null);
+  // W4: what Microsoft's mailbox sign-in came back with (it returns to this page, its settings open)
+  const [mailboxReturn] = useState<URLSearchParams | null>(() => readReturn("mailbox"));
   // what the listeners below (set up once) need to know about now
   const dirtyRef = useRef(false);
   const viewRef = useRef<View>(view);
@@ -161,10 +164,17 @@ function Assistant() {
       }
       setView(next);
     };
+    if (mailboxReturn) {
+      clearReturn();
+      const url = new URL(window.location.href);
+      url.searchParams.delete("m");
+      url.searchParams.set("v", "settings");
+      window.history.replaceState(null, "", url);
+    }
     sync();
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
-  }, [show]);
+  }, [show, mailboxReturn]);
 
   // with settings not saved: a link out of the page (the menu, the language, the website) asks first,
   // and closing or reloading the tab gets the browser's own question
@@ -395,6 +405,7 @@ function Assistant() {
         onBack={() => go({ kind: "home" })}
         onSaved={(next) => setSettings({ state: "ready", value: next })}
         onDirtyChange={setSettingsDirty}
+        mailboxReturn={mailboxReturn}
       />
     ) : view.kind === "matter" && uid ? (
       <MatterDetail key={view.id} uid={uid} matterId={view.id} item={item} lang={lang} zone={zone} onBack={() => go({ kind: "home" })} onNewMatter={(text) => go({ kind: "new", text })} />

@@ -6,7 +6,7 @@ import { chatT } from "@/lib/agenda/ai/chatI18n";
 import { useAs } from "@/lib/agenda/assistantI18n";
 import { matters, type Lang } from "@/lib/agenda/matters";
 import { addSpoken, spokenAddresses } from "@/lib/agenda/matterVoice";
-import { speak, stopSpeaking, useSpeaking, useVoiceInput } from "@/lib/agenda/useVoice";
+import { speak, speakStream, stopSpeaking, useSpeaking, useVoiceInput, type SpokenStream } from "@/lib/agenda/useVoice";
 import { useToast } from "../ui";
 
 /**
@@ -79,9 +79,20 @@ export function useMatterVoice({ lang, typed, onTranscript, onFinal }: { lang: L
     void speak(text, lang);
   };
 
+  /**
+   * A streamed answer read sentence by sentence as it arrives (this computer's
+   * voice; the natural voice waits for the whole answer, as in the app).
+   */
+  const sayStream = (): SpokenStream => {
+    stopAll();
+    // never listen while speaking: the speakers would reach the microphone
+    if (input.listening) input.cancel();
+    return speakStream(lang);
+  };
+
   useEffect(() => () => stopAll(), [stopAll]);
 
-  return { supported: input.supported, listening: input.listening, speaking: deviceSpeaking || playing, toggleMic, say, stopSpeaking: stopAll };
+  return { supported: input.supported, listening: input.listening, speaking: deviceSpeaking || playing, toggleMic, say, sayStream, stopSpeaking: stopAll };
 }
 
 /** "Speak" / "Stop listening", and "Stop talking" while an answer is read. */

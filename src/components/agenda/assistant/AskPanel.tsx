@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { AudioLines } from "lucide-react";
 import { useAs } from "@/lib/agenda/assistantI18n";
-import { formatWhen, isActionIntent, matters, ANSWER_CHARS, type AskReply, type Lang, type MatterDraft, type Slot } from "@/lib/agenda/matters";
+import { formatWhen, isActionIntent, isStreamUnavailable, matters, matterStreams, ANSWER_CHARS, type AskReply, type Lang, type MatterDraft, type Slot } from "@/lib/agenda/matters";
 import { Button, useToast } from "../ui";
 import { Note, TextBox, useRunner } from "./shared";
 import { useMatterVoice, VoiceButtons } from "./voice";
 
-type Busy = "ask" | "act" | "confirmChange" | "move" | "letThemKnow";
+type Busy = "ask" | "brief" | "act" | "confirmChange" | "move" | "letThemKnow";
 
 /**
  * Ask the assistant (A6), typed or spoken (W4, as the app's AskPanel). On the
@@ -15,7 +16,11 @@ type Busy = "ask" | "act" | "confirmChange" | "move" | "letThemKnow";
  * A spoken question is sent when the owner pauses, and its answer is read
  * aloud (this computer's voice, or the natural voice when that is on).
  *
- * - The words go to matterAsk. A status answer is shown. Words that are not
+ * - The words go to matterStream (A5): the answer is shown, and read aloud
+ *   after a spoken question, while it is written. A stream that cannot start
+ *   asks matterAsk for the whole answer instead, as the app does.
+ * - "Brief me" on a matter page: the briefing streams and is always read aloud.
+ * - A status answer is shown. Words that are not
  *   about the matters get one plain sentence saying so (the server answers
  *   them with no text).
  * - An action (pause, resume, cancel, change, move the meeting, write to them,
@@ -56,6 +61,8 @@ export function AskPanel({
   // the last question was spoken: its answers are read aloud too
   const [spokenMode, setSpokenMode] = useState(false);
   const [natural, setNatural] = useState(false);
+  // the answer or briefing while it is written
+  const [live, setLive] = useState("");
   const voice = useMatterVoice({
     lang,
     typed: () => question,
@@ -83,13 +90,58 @@ export function AskPanel({
       voice.stopSpeaking();
       clear();
       setSpokenMode(spoken);
-      const answer = await matters.ask(words, lang, matterId);
-      // not about the matters: the server sends no text, the panel says it in one sentence
-      const shown = answer.intent === "other" ? { ...answer, answer: t.ask.other } : answer;
-      setReply(shown);
-      setAsked(words);
-      setQuestion("");
-      say(shown.answer, spoken);
+      // a spoken question: the device voice starts at the first sentence (the natural voice waits for the whole answer)
+      const streaming = spoken && !natural ? voice.sayStream() : null;
+      setLive("");
+      try {
+        let answer: AskReply;
+        try {
+          answer = await matterStreams.ask(words, lang, zone, matterId, (piece) => {
+            setLive((current) => current + piece);
+            streaming?.push(piece);
+          });
+        } catch (error) {
+          // a stream that could not start: the same question, answered whole
+          if (!isStreamUnavailable(error)) throw error;
+          answer = await matters.ask(words, lang, matterId);
+        }
+        // not about the matters: the server sends no text, the panel says it in one sentence
+        const shown = answer.intent === "other" ? { ...answer, answer: t.ask.other } : answer;
+        setReply(shown);
+        setAsked(words);
+        setQuestion("");
+        if (streaming) streaming.finish(shown.answer);
+        else say(shown.answer, spoken);
+      } catch (error) {
+        streaming?.cancel();
+        throw error;
+      } finally {
+        setLive("");
+      }
+    });
+
+  /** A5: "Brief me" on a matter page: the briefing streams and is read aloud as it arrives. */
+  const brief = () =>
+    run("brief", async () => {
+      if (!matterId) return;
+      voice.stopSpeaking();
+      clear();
+      const streaming = natural ? null : voice.sayStream();
+      setLive("");
+      try {
+        const briefing = await matterStreams.briefing(lang, matterId, zone, (piece) => {
+          setLive((current) => current + piece);
+          streaming?.push(piece);
+        });
+        setReply({ intent: "briefing", matterId, title: briefing.title, answer: briefing.text });
+        if (streaming) streaming.finish(briefing.text);
+        else say(briefing.text, true);
+      } catch (error) {
+        streaming?.cancel();
+        throw error;
+      } finally {
+        setLive("");
+      }
     });
 
   const answerChange = (text: string = question, spoken = spokenMode) =>
@@ -207,9 +259,15 @@ export function AskPanel({
         <Button variant="primary" onClick={() => void (answering ? answerChange() : ask())} busy={busy === "ask" || (answering && busy === "act")} disabled={busy !== null || !question.trim() || voice.listening}>
           {t.ask.send}
         </Button>
+        {matterId && (
+          <Button onClick={() => void brief()} busy={busy === "brief"} disabled={busy !== null || voice.listening} data-matter-brief>
+            <AudioLines className="h-4 w-4" aria-hidden />
+            {t.ask.brief}
+          </Button>
+        )}
         <VoiceButtons voice={voice} disabled={busy !== null} />
-        {/* answers are read aloud only after a spoken question, so the switch shows only where the browser listens */}
-        {voice.supported && (
+        {/* answers are read aloud after a spoken question or a briefing, so the switch shows where the browser listens or a briefing can be asked */}
+        {(voice.supported || !!matterId) && (
           <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[0.8rem] text-white/60">
             <input type="checkbox" checked={natural} onChange={(e) => setNatural(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" data-matter-natural />
             {t.voice.natural}
@@ -219,8 +277,13 @@ export function AskPanel({
 
       {/* always in the page, so a screen reader announces the answer when it arrives */}
       <div aria-live="polite">
-        {reply && (reply.answer.trim() || action) && (
-          <div className={box}>
+        {live.trim() && (
+          <div className={box} data-matter-live>
+            <p className="text-[0.9rem] leading-relaxed whitespace-pre-wrap text-white/80">{live}</p>
+          </div>
+        )}
+        {!live.trim() && reply && (reply.answer.trim() || action) && (
+          <div className={box} data-matter-answer>
             {reply.answer.trim() && <p className="text-[0.9rem] leading-relaxed whitespace-pre-wrap">{reply.answer}</p>}
             {action && (
               <div className={`flex flex-wrap gap-2 ${reply.answer.trim() ? "mt-3" : ""}`}>

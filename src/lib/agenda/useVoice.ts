@@ -211,7 +211,8 @@ function voicesSoon(s: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> {
 
 /** Short pieces: Chrome stops reading a long text after about 15 seconds. */
 export function speechChunks(text: string, max = 220): string[] {
-  const sentences = text.replace(/\s+/g, " ").trim().match(/[^.!?;:]+[.!?;:]*\s*/g) ?? [];
+  // a sentence ends at a mark followed by a space, so "3:00 PM" or "4.5" stays whole
+  const sentences = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?;:])\s+/);
   const out: string[] = [];
   let cur = "";
   for (const raw of sentences) {
@@ -287,6 +288,106 @@ export async function speak(text: string, lang: Lang, options: { onNoVoice?: () 
       setSpeaking(false);
     }
   });
+}
+
+/** Text that arrives in pieces (a streamed answer), read aloud sentence by sentence as it comes. */
+export type SpokenStream = { push: (piece: string) => void; finish: (final: string) => void; cancel: () => void };
+
+/**
+ * As the app's speakStream (A5): every finished sentence is read as soon as it
+ * arrives, the rest when the answer is complete. When the final text is not
+ * what was being read (the server wrote it differently at the end), the
+ * reading stops and the final text is read instead.
+ */
+export function speakStream(lang: Lang, options: { onEnd?: () => void } = {}): SpokenStream {
+  const s = synth();
+  stopSpeaking();
+  const mine = generation;
+  const live = () => mine === generation;
+  let buffer = "";
+  let said = "";
+  let queued = 0;
+  let ended = false;
+  const settle = () => {
+    if (live() && ended && queued === 0) {
+      setSpeaking(false);
+      options.onEnd?.();
+    }
+  };
+  // the voice is chosen once; sentences wait for it in order
+  const voice = s ? voicesSoon(s).then((list) => pickVoice(list, lang)) : Promise.resolve(null);
+  let chain: Promise<void> = Promise.resolve();
+  const utter = (text: string) => {
+    const clean = text.trim();
+    if (!clean || !s || !live()) return;
+    said = said ? `${said} ${clean}` : clean;
+    queued += 1;
+    setSpeaking(true);
+    chain = chain.then(async () => {
+      const choice = await voice;
+      if (!live() || !choice || choice.available === false) {
+        queued -= 1;
+        settle();
+        return;
+      }
+      const pieces = speechChunks(clean);
+      let counted = false;
+      const done = () => {
+        if (counted) return;
+        counted = true;
+        queued -= 1;
+        settle();
+      };
+      pieces.forEach((piece, i) => {
+        const u = new SpeechSynthesisUtterance(piece);
+        u.lang = SPEECH_TAG[lang];
+        if (choice.voice) u.voice = choice.voice;
+        u.rate = 1;
+        u.pitch = 1;
+        // the last piece of this sentence ends it
+        if (i === pieces.length - 1) {
+          u.onend = done;
+          u.onerror = done;
+        }
+        try {
+          s.speak(u);
+        } catch {
+          done();
+        }
+      });
+      if (pieces.length === 0) done();
+    });
+  };
+  return {
+    push(piece) {
+      if (!live()) return;
+      buffer += piece;
+      // a sentence is finished when its mark is followed by a space (as the app's /[.!?](?=\s)/)
+      let at = buffer.search(/[.!?](?=\s)/);
+      while (at >= 0) {
+        utter(buffer.slice(0, at + 1));
+        buffer = buffer.slice(at + 1);
+        at = buffer.search(/[.!?](?=\s)/);
+      }
+    },
+    finish(final) {
+      if (!live()) return;
+      const whole = final.replace(/\s+/g, " ").trim();
+      const before = said.replace(/\s+/g, " ").trim();
+      if (before && !whole.startsWith(before)) {
+        // what was read is not the answer: read the answer instead
+        void speak(final, lang, { onEnd: options.onEnd });
+        return;
+      }
+      utter(before ? whole.slice(before.length) : whole);
+      buffer = "";
+      ended = true;
+      settle();
+    },
+    cancel() {
+      if (live()) stopSpeaking();
+    },
+  };
 }
 
 function subscribeSpeaking(listener: () => void) {

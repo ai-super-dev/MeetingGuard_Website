@@ -5,7 +5,7 @@
  */
 
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+import { getToken as getAppCheckToken, initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
 import {
   connectAuthEmulator,
   EmailAuthProvider,
@@ -57,12 +57,13 @@ const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
  * to add once in Firebase console > App Check > Manage debug tokens. No debug
  * token is ever built into the site.
  */
+let appCheck: AppCheck | null = null;
 if (APPCHECK_SITE_KEY && !EMULATOR_HOST && typeof window !== "undefined") {
   if (["localhost", "127.0.0.1"].includes(window.location.hostname)) {
     (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
   }
   try {
-    initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+    appCheck = initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
   } catch {
     // already set up (a second load of this module): the first one stays
   }
@@ -87,6 +88,69 @@ if (EMULATOR_HOST) {
 }
 
 type Raw = Record<string, unknown>;
+
+/* ---------- Streams (HTTP functions) ---------- */
+
+/** A stream that could not start (no answer, or not a 200): the caller may ask the whole answer instead. */
+export class StreamUnavailable extends Error {
+  readonly code = "stream_unavailable";
+}
+
+/**
+ * A POST to one of the app's HTTP functions (matterStream), signed in as the
+ * app does it (the Firebase ID token as Bearer, the App Check token when this
+ * build has one), read as newline-delimited JSON: every line goes to `onLine`
+ * as it arrives. A character split between two chunks is kept until its end.
+ */
+export async function postLines(name: string, body: unknown, onLine: (line: unknown) => void, signal?: AbortSignal): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) throw Object.assign(new Error("unauthenticated"), { code: "unauthenticated", details: { reason: "unauthenticated" } });
+  const headers: Record<string, string> = { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` };
+  if (appCheck) {
+    try {
+      headers["X-Firebase-AppCheck"] = (await getAppCheckToken(appCheck)).token;
+    } catch {
+      // the server decides whether a call without it is accepted
+    }
+  }
+  const base = EMULATOR_HOST ? `http://${EMULATOR_HOST}:5001/${FIREBASE_CONFIG.projectId}/${FUNCTIONS_REGION}` : `https://${FUNCTIONS_REGION}-${FIREBASE_CONFIG.projectId}.cloudfunctions.net`;
+  let res: Response;
+  try {
+    res = await fetch(`${base}/${name}`, { method: "POST", headers, body: JSON.stringify(body), signal, cache: "no-store" });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new StreamUnavailable("fetch_failed");
+  }
+  if (!res.ok) throw new StreamUnavailable(`http_${res.status}`);
+  const emit = (line: string) => {
+    const text = line.trim();
+    if (!text) return;
+    try {
+      onLine(JSON.parse(text));
+    } catch {
+      // a line that is not JSON is skipped, as the app's LineReader does
+    }
+  };
+  if (!res.body) {
+    (await res.text()).split("\n").forEach(emit);
+    return;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    rest += decoder.decode(value, { stream: true });
+    let at = rest.indexOf("\n");
+    while (at >= 0) {
+      emit(rest.slice(0, at));
+      rest = rest.slice(at + 1);
+      at = rest.indexOf("\n");
+    }
+  }
+  emit(rest + decoder.decode());
+}
 
 /** Firestore dates in old documents become ISO strings, so everything else sees plain JSON. */
 function plain(value: unknown): unknown {
@@ -324,6 +388,16 @@ export const newDocId = (uid: string, kind: "meetings" | "tasks" | "notes") => d
 /** The owner's personal notes (the app's Notes screen), live. */
 export function listenNotes(uid: string, on: (docs: Docs) => void, onError: (error: unknown) => void) {
   return onSnapshot(collection(db, `users/${uid}/notes`), (s) => on(s.docs.map((d) => ({ id: d.id, data: plainDoc(d.data()) }))), onError);
+}
+
+/** W5: the documents of one meeting (written only by the server's documents function), live. */
+export function listenDocuments(uid: string, meetingId: string, on: (docs: Docs) => void, onError: (error: unknown) => void) {
+  return onSnapshot(query(collection(db, `users/${uid}/documents`), where("meetingId", "==", meetingId)), (s) => on(s.docs.map((d) => ({ id: d.id, data: plainDoc(d.data()) }))), onError);
+}
+
+/** W5: the storage used by the owner's documents (usedBytes, limitBytes, count), live. */
+export function listenDocumentUsage(uid: string, on: (data: Raw | null) => void, onError: (error: unknown) => void) {
+  return onSnapshot(doc(db, `users/${uid}/documentUsage/current`), (d) => on(d.exists() ? plainDoc(d.data()) : null), onError);
 }
 
 /** A guest's answers to the owner's meetings (written by the guest page's server function), live. */

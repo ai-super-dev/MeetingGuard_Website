@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BadgeCheck, Bell, CalendarDays, Check, ChevronRight, CirclePlus, ExternalLink, Globe, ListChecks, LogOut, Mail, MailCheck, MailWarning, MessageCircle, Smartphone } from "lucide-react";
 import { ComputerNotificationsSetting } from "@/components/agenda/ComputerNotifications";
 import { AgendaFrame } from "@/components/agenda/Frame";
+import { ServerSync } from "@/components/agenda/ServerSync";
 import { AiActionsMeter, DirectionsChoice, ServerNotifications, UsageStatsSetting, VerifyEmailActions } from "@/components/agenda/ProfileExtras";
 import { ChoiceChips, Helper, Subheading, Switch, ToggleChip } from "@/components/agenda/form";
 import { Button, Dialog, Field, inputClass, useToast } from "@/components/agenda/ui";
@@ -161,6 +162,7 @@ function Account() {
 
       <Section title={a.account.connections}>
         <Connections />
+        <ServerSync />
       </Section>
 
       <Section title={a.account.integrations}>
@@ -472,6 +474,8 @@ function TimeFormat({ value, onChange }: { value: boolean | null; onChange: (use
  * What the app saved about its calendar and task sync. Turned on in the app
  * is all the website can know: not whether the phone is syncing right now.
  * Outlook's connection stays on the phone, so it is never shown as on or off.
+ * W4: where the server syncs (the pilot), "Sync from every device" under these
+ * rows connects Google and Microsoft from the web (ServerSync).
  */
 function Connections() {
   const a = useA();

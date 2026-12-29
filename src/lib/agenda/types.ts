@@ -218,7 +218,7 @@ export type Preferences = {
 };
 
 /** The settings the web changes. */
-export type PreferencesPatch = Partial<Pick<Preferences, "language" | "alertEnabled" | "alertIntensity" | "importedAlertIntensity" | "onboardingCompleted" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "defaultTravelMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime" | "use24HourClock">>;
+export type PreferencesPatch = Partial<Pick<Preferences, "language" | "alertEnabled" | "alertIntensity" | "importedAlertIntensity" | "onboardingCompleted" | "alertSoundType" | "alertVolume" | "vibrationEnabled" | "defaultAlertTimes" | "snoozeMinutes" | "defaultTravelMinutes" | "followUpEnabled" | "briefingEnabled" | "briefingTime" | "use24HourClock" | "todoListId" | "todoListName" | "gtasksListId" | "gtasksListName">>;
 
 /** A guest's answer to an invitation link. */
 export type InviteAnswer = { kind: "accept" } | { kind: "decline" } | { kind: "propose"; start: string; end: string; note: string };
