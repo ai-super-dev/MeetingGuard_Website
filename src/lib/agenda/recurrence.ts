@@ -107,9 +107,36 @@ export function occurrences(m: Meeting, from: Date, to: Date): Occurrence[] {
   return end > from && start < to ? [{ meeting: m, key: "", start, end, title: m.title, overridden: false }] : [];
 }
 
-/** All meetings in [from, to), sorted by start. */
+/*
+ * The same event twice (Francisco's review, Dec 28): when the phone imports a calendar of the Google
+ * account the app also syncs, one event is saved once from the phone calendar and once from Google
+ * Calendar. Until the app merges them (its next update), the web shows only the Google one when a
+ * phone event and a Google event have the same title, start and end, so it is listed, counted in
+ * overlaps and Insights, and alerted once. Nothing is deleted.
+ */
+const isGoogleEvent = (m: Pick<Meeting, "source" | "external">) => m.source === "google" || !!m.external.googleEventId;
+const isPhoneEvent = (m: Pick<Meeting, "source" | "external">) => m.source === "device" && !m.external.googleEventId;
+const sameEvent = (o: Pick<Occurrence, "start" | "end" | "title">) => `${o.start.getTime()}|${o.end.getTime()}|${o.title.trim().replace(/\s+/g, " ")}`;
+
+/** The Google events' marks in [from, to), to recognize their phone copies. */
+export function googleEventMarks(meetings: readonly Meeting[], from: Date, to: Date): Set<string> {
+  const marks = new Set<string>();
+  for (const m of meetings) if (isGoogleEvent(m)) for (const o of occurrences(m, from, to)) marks.add(sameEvent(o));
+  return marks;
+}
+
+/** A phone event that is the copy of a Google event (same title, start and end). */
+export const isPhoneCopy = (o: Occurrence, googleMarks: ReadonlySet<string>) => googleMarks.size > 0 && isPhoneEvent(o.meeting) && googleMarks.has(sameEvent(o));
+
+/** The occurrences without the phone copies of Google events. */
+export function withoutPhoneCopies(occs: Occurrence[]): Occurrence[] {
+  const marks = new Set(occs.filter((o) => isGoogleEvent(o.meeting)).map(sameEvent));
+  return marks.size ? occs.filter((o) => !isPhoneCopy(o, marks)) : occs;
+}
+
+/** All meetings in [from, to), sorted by start, each event once. */
 export function expandAll(meetings: Meeting[], from: Date, to: Date) {
-  return meetings.flatMap((m) => occurrences(m, from, to)).sort((a, b) => a.start.getTime() - b.start.getTime());
+  return withoutPhoneCopies(meetings.flatMap((m) => occurrences(m, from, to))).sort((a, b) => a.start.getTime() - b.start.getTime());
 }
 
 /** The occurrence of a series on a given key, or the meeting's own first date. */

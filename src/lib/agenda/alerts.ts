@@ -16,7 +16,7 @@
  */
 
 import { directionsAddress } from "./directions";
-import { findOccurrence, occurrences } from "./recurrence";
+import { findOccurrence, googleEventMarks, isPhoneCopy, occurrences } from "./recurrence";
 import { MINUTE } from "./time";
 import type { AlertIntensity, Meeting, Occurrence, Preferences } from "./types";
 
@@ -91,6 +91,9 @@ export const occurrenceId = (a: Pick<DueAlert, "meetingId" | "key">) => `${a.mee
 export function planAlerts(meetings: readonly Meeting[], prefs: Preferences, from: number, to: number): DueAlert[] {
   if (!prefs.alertEnabled || to <= from) return [];
   const out: DueAlert[] = [];
+  // a phone copy of a Google event rings once, as the Google one (see recurrence.ts)
+  const widest = Math.max(0, ...meetings.map((m) => (isAlertEligible(m) ? (alertOffsetsOf(m, prefs)[0] ?? 0) : 0)));
+  const googleMarks = googleEventMarks(meetings, new Date(from), new Date(to + widest * MINUTE));
   for (const m of meetings) {
     if (!isAlertEligible(m)) continue;
     const offsets = alertOffsetsOf(m, prefs);
@@ -101,6 +104,7 @@ export function planAlerts(meetings: readonly Meeting[], prefs: Preferences, fro
     // a meeting that starts up to its largest alert time after `to` can still ring before it
     const occs: Occurrence[] = occurrences(m, new Date(from), new Date(to + offsets[0] * MINUTE));
     for (const o of occs) {
+      if (isPhoneCopy(o, googleMarks)) continue;
       const start = o.start.getTime();
       for (const offset of offsets) {
         const fireAt = start - offset * MINUTE;

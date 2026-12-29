@@ -470,11 +470,11 @@ export const en = {
       { name: "Premium, USD 14.99 a month", detail: "400 AI actions and 3 Requests per month" },
       { name: "Assistant, USD 19.99 a month", detail: "400 AI actions, 25 Requests and 250 assistant emails per month" },
     ],
-    note: "Monthly or yearly, with 2 months free on yearly plans. Subscriptions are bought inside the app on Google Play or the App Store.",
+    note: "Monthly or yearly, with 2 months free on yearly plans. Subscriptions can be bought inside the app on Google Play or the App Store, or on our website.",
   },
 
   assistantTeaser: {
-    eyebrow: "Coming soon",
+    eyebrow: "Now available",
     line1: "An executive assistant",
     line2: "that works for you.",
     body: "Delegate by voice. It emails, follows up and books, and you approve every step. You are copied on every email.",
@@ -958,11 +958,11 @@ export const es: Dict = {
       { name: "Premium, 14,99 USD al mes", detail: "400 acciones de IA y 3 encargos al mes" },
       { name: "Asistente, 19,99 USD al mes", detail: "400 acciones de IA, 25 encargos y 250 correos del asistente al mes" },
     ],
-    note: "Al mes o al año, con 2 meses gratis en los planes anuales. Las suscripciones se compran dentro de la app en Google Play o el App Store.",
+    note: "Al mes o al año, con 2 meses gratis en los planes anuales. Las suscripciones se pueden comprar dentro de la app en Google Play o el App Store, o en nuestro sitio web.",
   },
 
   assistantTeaser: {
-    eyebrow: "Muy pronto",
+    eyebrow: "Ya disponible",
     line1: "Un asistente ejecutivo",
     line2: "que trabaja para ti.",
     body: "Delega con la voz. Escribe correos, hace seguimiento y reserva, y tú apruebas cada paso. Te copia en cada correo.",
