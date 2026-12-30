@@ -137,6 +137,16 @@ export function takeStart(): { provider: Provider; parts: Part[] } | null {
 }
 
 export const serverSync = {
+  /**
+   * Dusko (Dec 29): the web app was opened or came back to the front. The server then checks
+   * Google Tasks at once. Fire and forget: nothing on the page depends on the answer, and a server
+   * that does not know `opened` simply answers the status.
+   */
+  opened: async (): Promise<void> => {
+    try {
+      await call({ op: "status", opened: true });
+    } catch {}
+  },
   /** The status of both providers; `available` false outside the pilot or with the sync off. */
   status: async (): Promise<SyncStatus> => {
     try {

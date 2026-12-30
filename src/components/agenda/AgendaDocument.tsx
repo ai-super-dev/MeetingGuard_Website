@@ -9,6 +9,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import { ComputerNotifications } from "./ComputerNotifications";
 import { DesktopAppSetup, INSTALL_CAPTURE_SCRIPT } from "./DesktopApp";
 import { AgendaAlerts } from "./MeetingAlerts";
+import { SyncOpened } from "./SyncOpened";
 import { ToastProvider } from "./ui";
 
 export const agendaViewport: Viewport = {
@@ -36,6 +37,7 @@ export function AgendaDocument({ lang, children }: { lang: Lang; children: React
             <SkipLink />
             {children}
             <AgendaAlerts />
+            <SyncOpened />
             <ComputerNotifications />
             <DesktopAppSetup />
           </ToastProvider>
